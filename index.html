@@ -120,6 +120,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 <style id="lgst"></style>
 </head>
 <body>
+<form hidden></form>
 
 <header class="band">
   <div>
@@ -152,7 +153,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 
 <section id="p-prev">
   <div class="bar band">
-    <label class="f">搜尋<input id="q" placeholder="姓名、分會、編號或獎名"></label>
+    <label class="f">搜尋<input id="q" type="search" name="award-search" autocomplete="off" placeholder="姓名、分會、編號或獎名"></label>
     <label class="f" id="faw">含有獎項<select id="fa"><option value="">全部</option></select></label>
     <label class="f" id="fnw">獎數<select id="fn"><option value="">全部</option></select></label>
     <label class="f">預覽大小<input id="zoom" type="range" min="15" max="100" value="60"></label>
@@ -251,7 +252,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 
       <div class="box" data-for="all" id="apibox">
         <h2>資料庫連線（Apps Script）</h2>
-        <label class="f">Apps Script 網頁應用程式網址<input id="apiurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="f">Apps Script 網頁應用程式網址<input id="apiurl" name="award-api" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
         <div class="row" style="margin-top:8px"><button class="btn sm" id="apitest" type="button">儲存並測試</button><span class="note" id="apinote"></span></div>
         <p class="note">網址也可以寫在 config.js，大家打開就會自動連線；這裡填的只存在這台電腦。</p>
       </div>
@@ -752,6 +753,7 @@ $('#zoom').addEventListener('input',e=>{ZOOM[MOD]=+e.target.value;$('#proofs').s
 const ls=LS('badge-settings');if(ls)applyJSON(ls);
 const lg=LS('badge-logo');if(lg){try{applyLogo(JSON.parse(lg))}catch(e){}}
 const lm=LS('badge-mod');if(MODS[lm])MOD=lm;
+$('#q').value='';$('#fa').value='';$('#fn').value='';
 fillForm();render();
 document.fonts&&document.fonts.ready.then(render);
 loadRemoteSettings().then(()=>{const k=LS('award-view');if(k)loadRemoteData(k);else showSrc()});
