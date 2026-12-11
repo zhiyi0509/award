@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>受獎識別證套印</title>
+<meta name="description" content="頒獎典禮套印工具：識別證、席位貼、舉牌。把拉班總表 Excel 拖進來，自動依席位合併一人多獎，每個獎項不同顏色，產生可裁切的列印檔。可選全部同尺寸或依獎數大小不同，依獎項代號優先排序，多種紙張與方向，抬頭可放 logo。類似名牌、胸牌、識別證的合併列印。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style id="st">
+/* VOICE work: a print-shop prep tool used by temple volunteers
+   IDEA a print room's proof table: the real badges laid out at true proportion, colour chips like ink swatches
+   PICTURE the live badge proofs themselves, filling the main area
+   COLOUR pure white ground, warm ink, saffron accent (佛光), award pastels on the badges
+   TYPE Noto Sans TC throughout, heavy weights for codes
+   LAYOUT top bar with file drop + stats; tabs 預覽 / 後台設定; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110e);--ink:light-dark(#1d1a16,#f1ece4);--mute:light-dark(#6b645b,#a9a196);--line:light-dark(#e6e1d9,#3a342d);--panel:light-dark(#faf8f4,#1d1915);--acc:light-dark(#c25e00,#f59a3c);--accInk:light-dark(#fff,#1d1307);--warn:light-dark(#a3261b,#ff8a7a);--desk:light-dark(#efebe4,#25201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei","PingFang TC",sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.band{border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:center}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.01em;margin:0 0 4px}
+.sub{color:var(--mute);margin:0}
+.src{display:flex;flex-direction:column;gap:8px;min-width:300px;max-width:380px}
+.src .row{gap:6px}
+.src input{font-size:15px;padding:6px 10px;flex:1;min-width:120px}
+.srcinfo{font-size:14px;line-height:1.5}
+.srcinfo b{display:block;font-size:16px}
+.drop{border:2px dashed var(--acc);border-radius:12px;padding:8px 14px;text-align:center;cursor:pointer;background:color-mix(in srgb,var(--acc) 7%,transparent);min-width:260px}
+.drop.on{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.drop b{display:block;font-size:16px}
+.drop small{color:var(--mute)}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:14px;grid-column:1/-1}
+.stat b{font-size:22px;display:block;line-height:1.2;white-space:nowrap}
+.stat span{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding-top:0;padding-bottom:0}
+.tab{border:0;background:none;color:var(--mute);font:inherit;font-weight:700;padding:12px 16px;cursor:pointer;border-bottom:3px solid transparent}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding-block:14px;border-bottom:1px solid var(--line)}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+textarea{resize:vertical}
+.btn{font:inherit;font-weight:700;border-radius:8px;padding:9px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:40px}
+.btn.pri{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}
+.warn{color:var(--warn);font-size:13px}
+.desk{background:var(--desk);min-height:420px}
+.proofs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+.proofs .card{box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.empty{max-width:560px;margin:40px auto;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.more{margin-top:18px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h2{font-size:17px;margin:0 0 10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.scroll{overflow-x:auto}
+table.rules{border-collapse:collapse;width:100%}
+table.rules td,table.rules th{padding:4px;text-align:left;font-size:13px;font-weight:500;color:var(--mute)}
+table.rules input{width:100%;font-size:15px;padding:5px 7px}
+table.rules tr.over td{border-top:3px solid var(--acc)}
+table.rules td:last-child{white-space:nowrap}
+table.fc{border-collapse:collapse;width:100%;font-size:14px}
+table.fc th,table.fc td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.fc th{font-weight:500;color:var(--mute);font-size:13px}
+table.fc .ok{color:light-dark(#1f7a3a,#6fd38f)}
+table.fc .no{color:var(--warn);font-weight:700}
+.hdl{cursor:grab;user-select:none;font-size:18px;color:var(--mute);padding:0 4px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.swi{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg)}
+.swi input[type=color]{width:38px;height:30px;padding:0;border:0;background:none}
+.swi b{font-size:18px;width:1.2em}
+.swi span{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.x{border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;width:30px;height:30px}
+ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;background:var(--bg);cursor:grab;font-size:13px;user-select:none}
+.chip i{font-style:normal;font-weight:900;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#1a1a1a}
+.chip small{color:var(--mute);font-size:11px}
+.chip.over{outline:2px solid var(--acc)}
+.logo{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.logo .pv{width:64px;height:64px;border:1px dashed var(--line);border-radius:8px;background:#fff center/contain no-repeat}
+/* badge (also copied into the print file) */
+.card,.card *{box-sizing:border-box}
+.card{position:relative;background:#fff;color:#1a1a1a;display:flex;flex-direction:column;overflow:hidden;font-family:"Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei","PingFang TC",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.card .hd{display:flex;align-items:center;justify-content:center;gap:2mm;font-weight:500;line-height:1.25;white-space:nowrap}
+.card .hd .t{flex:1;text-align:center}
+.card .hd .t>div{overflow:hidden}
+.card .lg{flex:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.card .bk{display:flex;flex-direction:column}
+.card .blk{flex:1;border-radius:2.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.card .lb{font-weight:700;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden}
+.card .cd{font-weight:900;line-height:1;white-space:nowrap;letter-spacing:-.01em}
+.card .ft{text-align:center;white-space:nowrap}
+.card .un{line-height:1.3;overflow:hidden}
+.card .nm{font-weight:700;line-height:1.3;overflow:hidden}
+.mods{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.mod{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 18px;cursor:pointer;min-height:40px}
+.mod[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card.seat{padding:0}
+.card.seat .sb{display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap;overflow:hidden;padding:0 2mm;flex:none}
+.card.seat .sc{flex:1;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1;white-space:nowrap;letter-spacing:-.01em}
+.card.seat .sn{text-align:center;white-space:nowrap;overflow:hidden;line-height:1.3;flex:none}
+.card.sign .sh{display:flex;align-items:center;justify-content:center;gap:3mm;font-weight:500;white-space:nowrap;overflow:hidden;flex:none}
+.card.sign .fitw{white-space:nowrap;overflow:hidden}
+.card.sign .fitbox{overflow:hidden;display:flex;align-items:center;flex:none}
+.card.sign .fitbox>div{width:100%;text-align:center;font-weight:900;line-height:1.2;text-wrap:balance;overflow-wrap:anywhere}
+
+.card.sign .pc{display:inline-block;border-radius:.16em;padding:0 .22em;margin-right:.25em;line-height:1.15}
+.card.sign .sc3{text-align:center;font-weight:900;white-space:nowrap;overflow:hidden;flex:none;letter-spacing:-.01em}
+.card.sign .ss{text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;flex:none}
+@media(max-width:640px){header.band{grid-template-columns:1fr}.drop{min-width:0}h1{font-size:26px}}
+</style>
+<style id="lgst"></style>
+</head>
+<body>
+
+<header class="band">
+  <div>
+    <h1>受獎識別證套印</h1>
+    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。</p>
+    <div class="mods" id="mods" role="group" aria-label="製作項目">
+      <button class="mod" data-mod="badge" aria-pressed="true">識別證</button>
+      <button class="mod" data-mod="seat" aria-pressed="false">席位貼</button>
+      <button class="mod" data-mod="sign" aria-pressed="false">舉牌</button>
+    </div>
+  </div>
+  <div class="src">
+    <div class="srcinfo" id="srcinfo"><b>讀取中…</b></div>
+    <form class="row" id="unlock" hidden><input id="viewpw" type="password" placeholder="輸入查看密碼" autocomplete="current-password"><button class="btn sm pri" type="submit">讀取總表</button></form>
+    <div class="row" id="srcbtns" hidden><button class="btn sm" id="reload" type="button">重新讀取</button><button class="btn sm" id="logout" type="button">登出</button></div>
+    <label class="drop" id="drop" for="file">
+      <b>或拖入總表 .xlsx</b>
+      <small id="fileinfo">先在這台電腦預覽；確認無誤可用管理密碼同步到試算表</small>
+      <input type="file" id="file" accept=".xlsx,.xls" hidden>
+    </label>
+    <div class="row" id="syncrow" hidden><button class="btn sm pri" id="sync" type="button">把這份 .xlsx 同步到試算表</button><span class="note" id="syncnote"></span></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<nav class="tabs band" role="tablist">
+  <button class="tab" role="tab" id="t-prev" aria-selected="true">預覽與列印</button>
+  <button class="tab" role="tab" id="t-set" aria-selected="false">後台設定</button>
+</nav>
+
+<section id="p-prev">
+  <div class="bar band">
+    <label class="f">搜尋<input id="q" placeholder="姓名、分會、編號或獎名"></label>
+    <label class="f" id="faw">含有獎項<select id="fa"><option value="">全部</option></select></label>
+    <label class="f" id="fnw">獎數<select id="fn"><option value="">全部</option></select></label>
+    <label class="f">預覽大小<input id="zoom" type="range" min="15" max="100" value="60"></label>
+    <span style="flex:1"></span>
+    <div>
+      <button class="btn pri" id="dl" disabled>開啟列印頁</button>
+      <button class="btn" id="dl2" disabled>下載列印檔</button>
+      <div class="note" id="dlnote"></div>
+    </div>
+  </div>
+  <div class="band" id="warnbox" hidden></div>
+  <div class="desk band"><div class="proofs" id="proofs"></div><div id="morewrap"></div></div>
+</section>
+
+<section id="p-set" hidden>
+  <div class="band">
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn pri" id="save">儲存設定</button>
+      <button class="btn" id="reset">還原預設</button>
+      <input id="adminpw" type="password" placeholder="管理密碼" autocomplete="off" style="max-width:170px">
+      <span class="note" id="savenote"></span>
+      <span class="note" id="setfor"></span>
+    </div>
+    <div class="set">
+      <div class="box" data-for="badge">
+        <h2>識別證內容</h2>
+        <div class="grid2">
+          <label class="f">尺寸方式<select id="s-sizeMode"><option value="uniform">每張一樣大</option><option value="auto">依獎數可大可小</option><option value="fixed">自訂固定高度</option></select></label>
+          <label class="f" id="fixedWrap">證的高度 mm<input id="s-fixedH" type="number" min="40" max="400"></label>
+          <label class="f" id="unifyWrap">長度統一以幾獎為準<input id="s-unifyN" type="number" min="0" max="8" placeholder="0＝自動"></label>
+          <label class="f">寬度 mm<input id="s-width" type="number" min="50" max="200"></label>
+          <label class="f">受獎編號 最小字級 pt<input id="s-codeMinPt" type="number" min="24" max="120"></label>
+          <label class="f">獎項名稱 pt<input id="s-labelPt" type="number" min="10" max="30"></label>
+          <label class="f">抬頭 pt<input id="s-headerPt" type="number" min="10" max="30"></label>
+          <label class="f">分會名稱 pt<input id="s-unitPt" type="number" min="10" max="30"></label>
+          <label class="f">姓名 pt<input id="s-namePt" type="number" min="10" max="36"></label>
+          <label class="f">證內白邊 mm<input id="s-pad" type="number" min="2" max="10" step="0.5"></label>
+        </div>
+        <p class="note" id="sizenote"></p>
+      </div>
+      <div class="box" data-for="badge">
+        <h2>識別證列印</h2>
+        <div class="grid2" id="pr-badge"></div>
+        <div class="grid2" style="margin-top:10px">
+          <label class="f">列印順序<select id="s-sort"><option value="seat">依席位（拉班順序）</option><option value="unit">依分會名稱</option><option value="award">依獎項代號（自訂先後）</option></select></label>
+        </div>
+        <div id="orderWrap" hidden>
+          <p class="note" style="margin:10px 0 0">拖曳排列獎項先後；點一下移到最前面。一張證只要含有排在前面的獎，就整張排在前面，同一獎內依該獎的編號排。席位貼選「依獎項代號」時也用這個先後。</p>
+          <div class="chips" id="chips"></div>
+        </div>
+        <p class="note" id="li-badge"></p>
+      </div>
+      <div class="box" data-for="badge" style="grid-column:1/-1">
+        <h2>列印尺寸檢查</h2>
+        <div class="scroll" id="fitcheck"></div>
+      </div>
+
+      <div class="box" data-for="seat">
+        <h2>席位貼內容</h2>
+        <p class="note" style="margin-top:0">每個「席位」一張，貼在座位上。大字是席位編號，顏色跟著該席位的獎項。</p>
+        <div class="grid2">
+          <label class="f">寬度 mm<input data-m="seat" data-f="w" type="number" min="30" max="600"></label>
+          <label class="f">高度 mm<input data-m="seat" data-f="h" type="number" min="20" max="600"></label>
+          <label class="f">白邊 mm<input data-m="seat" data-f="pad" type="number" min="0" max="30" step="0.5"></label>
+          <label class="f">上方色帶顯示獎名<select data-m="seat" data-f="showLabel"><option value="1">顯示</option><option value="0">只留色帶</option></select></label>
+          <label class="f">下方顯示<select data-m="seat" data-f="showName"><option value="2">分會＋姓名</option><option value="1">只有姓名</option><option value="0">不顯示</option></select></label>
+          <label class="f">列印順序<select data-m="seat" data-f="sort"><option value="seat">依席位（拉班順序）</option><option value="unit">依分會名稱</option><option value="award">依獎項代號（同識別證先後）</option></select></label>
+        </div>
+      </div>
+      <div class="box" data-for="seat">
+        <h2>席位貼列印</h2>
+        <div class="grid2" id="pr-seat"></div>
+        <p class="note" id="li-seat"></p>
+      </div>
+
+      <div class="box" data-for="sign">
+        <h2>舉牌內容</h2>
+        <p class="note" style="margin-top:0">每一條「獎項顯示名稱」做一張：第一行是大大的代號，第二行是顯示名稱（代號和名稱都相同的只做一張）。字級填 0 會自動放到最大；自己填的字級若放不下，會自動縮小到放得下。不需要先拖入總表；名稱太長會自動換行並縮小到放得下。</p>
+        <div class="grid2">
+          <label class="f">寬度 mm<input data-m="sign" data-f="w" type="number" min="50" max="1200"></label>
+          <label class="f">高度 mm<input data-m="sign" data-f="h" type="number" min="50" max="1200"></label>
+          <label class="f">白邊 mm<input data-m="sign" data-f="pad" type="number" min="0" max="60"></label>
+          <label class="f">每張印幾份<input data-m="sign" data-f="copies" type="number" min="1" max="10"></label>
+          <label class="f">底色<select data-m="sign" data-f="bg"><option value="color">獎項顏色</option><option value="white">白底＋色框</option></select></label>
+          <label class="f">上方大會抬頭<select data-m="sign" data-f="showHeader"><option value="1">顯示</option><option value="0">不顯示</option></select></label>
+          <label class="f">代號字級 pt<input data-m="sign" data-f="codePt" type="number" min="0" max="2000" placeholder="0＝自動"></label>
+          <label class="f">名稱字級 pt<input data-m="sign" data-f="namePt" type="number" min="0" max="1000" placeholder="0＝自動"></label>
+          <label class="f">去掉【】括號<select data-m="sign" data-f="strip"><option value="0">保留</option><option value="1">去掉</option></select></label>
+        </div>
+      </div>
+      <div class="box" data-for="sign">
+        <h2>舉牌列印</h2>
+        <div class="grid2" id="pr-sign"></div>
+        <p class="note" id="li-sign"></p>
+      </div>
+
+      <div class="box" data-for="all" id="apibox">
+        <h2>資料庫連線（Apps Script）</h2>
+        <label class="f">Apps Script 網頁應用程式網址<input id="apiurl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="apitest" type="button">儲存並測試</button><span class="note" id="apinote"></span></div>
+        <p class="note">網址也可以寫在 config.js，大家打開就會自動連線；這裡填的只存在這台電腦。</p>
+      </div>
+      <div class="box" data-for="all">
+        <h2>大會抬頭與 logo（共用）</h2>
+        <label class="f">大會抬頭（可換行）<textarea id="s-header" rows="2"></textarea></label>
+        <div class="logo">
+          <div class="pv" id="logopv"></div>
+          <label class="btn sm" for="logofile">上傳 logo</label><input type="file" id="logofile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+          <button class="btn sm" id="logodel">移除</button>
+          <span class="note">放在抬頭左邊，建議透明背景 PNG</span>
+        </div>
+        <label class="f" style="margin-top:12px">略過含此字的列<input id="s-skip" placeholder="以逗號分隔"></label>
+      </div>
+      <div class="box" data-for="all" style="grid-column:1/-1">
+        <h2>獎項顏色（共用）</h2>
+        <div class="sw" id="colors"></div>
+      </div>
+      <div class="box" data-for="all" style="grid-column:1/-1">
+        <h2>獎項顯示名稱（共用）</h2>
+        <p class="note" style="margin-top:0">由上往下比對，用第一條符合的：代號相同，且「梯次含有」空白或梯次欄含有這個字。拖曳左邊的 ⋮⋮ 或按 ↑↓ 調整先後，有填「梯次含有」的要排在同代號空白那條的上面。識別證、席位貼、舉牌都用這裡的名稱。</p>
+        <div class="scroll"><table class="rules"><thead><tr><th style="width:34px"></th><th style="width:70px">代號</th><th style="width:140px">梯次含有</th><th>顯示名稱</th><th style="width:96px"></th></tr></thead><tbody id="rules"></tbody></table></div>
+        <button class="btn" id="addrule" style="margin-top:8px">＋ 新增一條</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PT=0.3528;
+const LETTERS='ABCDEFGHIJKLMN'.split('');
+const PAPER={A5:[148,210],A4:[210,297],A3:[297,420],'A3+':[329,483],A2:[420,594],A1:[594,841],A0:[841,1189],B5:[182,257],B4:[257,364],B3:[364,515],B2:[515,728],Letter:[216,279],'自訂':null};
+const MODS={badge:{name:'識別證',unit:'張'},seat:{name:'席位貼',unit:'張'},sign:{name:'舉牌',unit:'張'}};
+const PR={mode:'self',paper:'A4',orient:'auto',customW:210,customH:297,margin:5,gap:3,bleed:3,outline:1};
+const DEF={header:'國際佛光會中華總會\n2026年會員代表大會',sizeMode:'uniform',fixedH:150,width:100,unifyN:0,codeMinPt:48,labelPt:18,headerPt:18,unitPt:18,namePt:20,skip:'不出席',...PR,sort:'seat',awardOrder:LETTERS.join(''),pad:4,
+ seat:{...PR,w:90,h:50,pad:3,showLabel:1,showName:2,sort:'seat',margin:8},
+ sign:{...PR,paper:'A3',w:400,h:280,pad:14,group:'award',copies:1,bg:'color',showHeader:1,showSub:1,strip:0,gap:0,codePt:0,namePt:0},
+ colors:{A:'#F7C6D9',B:'#FFDF80',C:'#E9D3B5',D:'#BFE0F5',E:'#DACDF3',F:'#CDE8C4',G:'#FFD2AE',H:'#E2E8A2',I:'#B5EADA',J:'#A9CDF2',K:'#C8EFF5',L:'#C7B6EC',M:'#F0C8F2',N:'#F8B9AA'},
+ rules:[['A','合唱','合唱分團授證'],['A','','精緻化分會授證'],['B','銅獎','優秀分會銅獎'],['B','銀獎','優秀分會銀獎'],['B','金獎','優秀分會金獎'],['B','佛光獎','優秀分會佛光獎'],['B','','優秀分會獎'],['C','','會務輔導有功獎'],['D','','接引新入會員獎'],['E','','禪淨共修推廣有功獎'],['F','信仰傳承','佛學會考信仰傳承獎'],['F','','佛學會考推廣績優獎'],['G','','資深布教暨慈善弘法'],['H','20年','童軍20年服務貢獻獎'],['H','10年','童軍10年服務貢獻獎'],['H','','童軍服務貢獻獎'],['I','','植樹行動卓越獎'],['J','追聘','追聘督導授證'],['J','','分會會長交接（現任）'],['K','','分會會長交接（新任）'],['L','','督導長交接（現任）'],['M','','督導長交接（新任）'],['N','','督導長聘任']]};
+let S=JSON.parse(JSON.stringify(DEF));
+let DATA=null,LOGO=null,MOD='badge';
+let CARDS=[],SEATS=[],SIGNS=[],SHOWN=60;
+const ZOOM={badge:60,seat:70,sign:25};
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+const okSrc=s=>typeof s==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s);
+const PM=m=>m==='badge'?S:S[m];
+
+/* ---------- parsing ---------- */
+const CODE=/^([A-Z])-(\d+)-(\d+)$/;
+const cmpCode=(a,b)=>{const x=a.match(CODE)||[0,a,0,0],y=b.match(CODE)||[0,b,0,0];return x[1]<y[1]?-1:x[1]>y[1]?1:(x[2]-y[2])||(x[3]-y[3])};
+function parseAOA(aoa){
+  let h=-1;for(let i=0;i<Math.min(aoa.length,15);i++){const r=(aoa[i]||[]).map(v=>String(v??'').trim());if(r.includes('受獎編號')&&r.includes('席位')){h=i;break}}
+  if(h<0)throw new Error('找不到標題列（需要有「席位」和「受獎編號」兩欄）');
+  const hd=aoa[h].map(v=>String(v??'').trim()),ix=n=>hd.indexOf(n);
+  const c={tier:ix('梯次'),seat:ix('席位'),code:ix('受獎編號'),unit:ix('名稱'),name:ix('受獎人'),no:ix('序')};
+  if(c.unit<0)c.unit=hd.findIndex(x=>/名稱|督導區|單位/.test(x));
+  const tiers={},rows=[];let lastUnit='',lastKey='';
+  for(let i=h+1;i<aoa.length;i++){
+    const r=[...(aoa[i]||[])],code=String(r[c.code]??'').trim();if(!CODE.test(code))continue;
+    const key=code.replace(/-\d+$/,''),u=String(r[c.unit]??'').trim();
+    if(!u&&c.no>=0&&String(r[c.no]??'').trim()===''&&key===lastKey)r[c.unit]=lastUnit;else lastUnit=u;lastKey=key;
+    const t=String(r[c.tier]??'').trim();if(t&&!tiers[key])tiers[key]=t;
+    rows.push({code,seat:String(r[c.seat]??'').trim()||code,unit:String(r[c.unit]??'').replace(/\s*\n\s*/g,'').trim(),name:String(r[c.name]??'').replace(/\s+/g,'').trim(),all:r.map(v=>String(v??'')).join('|')});
+  }
+  return {rows,tiers};
+}
+function labelFor(code){
+  const L=code[0],key=code.replace(/-\d+$/,''),t=(DATA?.tiers[key]||'');
+  const hit=S.rules.find(r=>r[0]===L&&(!r[1]||t.includes(r[1])));
+  if(hit)return {text:hit[2],ok:true};
+  const clean=t.replace(/共\d+人|[A-Z]-\d+梯|\d+人/g,'').replace(/\s+/g,'');
+  return {text:clean||('獎項 '+L),ok:false};
+}
+const letterName=l=>(S.rules.find(r=>r[0]===l&&!r[1])||S.rules.find(r=>r[0]===l)||['','',''])[2];
+const kept=()=>{const kws=S.skip.split(/[,，、\s]+/).filter(Boolean);return DATA?DATA.rows.filter(r=>!kws.some(k=>r.all.includes(k))):[]};
+const SORTS={seat:(a,b)=>cmpCode(a.seat,b.seat),unit:(a,b)=>a.unit.localeCompare(b.unit,'zh-Hant')||cmpCode(a.seat,b.seat),award:(a,b)=>a.ok-b.ok||cmpCode(a.oc,b.oc)};
+function buildCards(){
+  buildSigns();
+  if(!DATA){CARDS=SEATS=[];return {skipped:0,warn:[]}}
+  const rows=kept(),skipped=DATA.rows.length-rows.length;
+  const map=new Map();const warn=[];
+  for(const r of rows){if(!map.has(r.seat))map.set(r.seat,[]);map.get(r.seat).push(r)}
+  const ord=S.awardOrder.split('');
+  CARDS=[...map.entries()].map(([seat,rs])=>{
+    rs.sort((a,b)=>cmpCode(a.code,b.code));
+    const own=rs.find(r=>r.code===seat)||rs[0];
+    const names=[...new Set(rs.map(r=>r.name).filter(Boolean))];
+    if(names.length>1)warn.push(`席位 ${seat} 有不同姓名：${names.join('、')}`);
+    if(!own.name&&!names.length)warn.push(`席位 ${seat} 受獎人空白`);
+    const codes=[...new Set(rs.map(r=>r.code))];
+    let best=999,bc='';for(const x of codes){let i=ord.indexOf(x[0]);if(i<0)i=100+x.charCodeAt(0);if(i<best||(i===best&&cmpCode(x,bc)<0)){best=i;bc=x}}
+    return {seat,codes,unit:own.unit||rs.find(r=>r.unit)?.unit||'',name:own.name||names[0]||'',ok:best,oc:bc};
+  });
+  SEATS=[...CARDS].sort(SORTS[S.seat.sort]||SORTS.seat);
+  CARDS.sort(SORTS[S.sort]||SORTS.seat);
+  return {skipped,warn};
+}
+
+function buildSigns(){
+  const seen=new Set();
+  const base=S.rules.filter(r=>r[0]&&r[2]).filter(r=>{const k=r[0]+'|'+r[2];if(seen.has(k))return false;seen.add(k);return true}).map(r=>({letter:r[0],label:r[2]}));
+  const cp=Math.max(1,Math.min(10,+S.sign.copies||1));
+  SIGNS=base.flatMap(s=>Array.from({length:cp},(_,i)=>({...s,copy:i+1})));
+}
+/* ---------- layout (all mm) ---------- */
+const cv=document.createElement('canvas').getContext('2d');
+function textW(t,weight,sizeMm){cv.font=`${weight} 100px "Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif`;return cv.measureText(t).width/100*sizeMm*1.06}
+function fit(t,weight,size,maxW,min){const w=textW(t,weight,size);return w>maxW?Math.max(min,size*maxW/w):size}
+function geo(){
+  const pad=Math.max(1,+S.pad||4),gap=2,py=1.8,lf=S.labelPt*PT,cf=S.codeMinPt*PT,hf=S.headerPt*PT,uf=S.unitPt*PT,nf=S.namePt*PT;
+  const lines=S.header.split('\n').map(s=>s.trim()).filter(Boolean);
+  const headH=lines.length?lines.length*hf*1.25+2.5:(LOGO?14:0);
+  const footH=2+uf*1.3+nf*1.3;
+  const blkMin=py*2+lf*1.2+0.8+cf;
+  const maxN=Math.max(1,...CARDS.map(c=>c.codes.length));
+  const N=S.sizeMode==='auto'?1:(S.unifyN>0?Math.min(S.unifyN,maxN):maxN);
+  const H=n=>Math.ceil(pad*2+headH+footH+n*blkMin+(n-1)*gap);
+  const Hc=n=>S.sizeMode==='fixed'?Math.max(40,+S.fixedH||150):H(Math.max(n,N));
+  return {pad,gap,py,lf,cf,hf,uf,nf,lines,headH,footH,blkMin,N,maxN,H,Hc};
+}
+// runs in the page and inside the print file: shrink one-line text to its width, and boxes of wrapped text to their box
+function shrink(r){
+  r.querySelectorAll('.card .lb,.card .un,.card .nm,.card .hd .t>div,.card .fitw').forEach(e=>{let s=parseFloat(e.style.fontSize),i=0;while(s&&e.scrollWidth>e.clientWidth+0.5&&i++<60){s*=.96;e.style.fontSize=s.toFixed(2)+'mm'}});
+  r.querySelectorAll('.card .fitbox').forEach(e=>{const t=e.firstElementChild;if(!t)return;let s=parseFloat(t.style.fontSize),i=0;while(s&&(t.offsetHeight>e.clientHeight+0.5||t.scrollWidth>t.clientWidth+0.5)&&i++<80){s*=.95;t.style.fontSize=s.toFixed(2)+'mm'}});
+}
+function headHTML(G,inner){
+  if(!G.lines.length&&!LOGO)return '';
+  let lw=0,lh=0;if(LOGO){lh=Math.max(8,G.headH-2.5);lw=Math.min(lh*LOGO.ratio,inner*.3)}
+  const sym=inner-2*(lw?lw+2:0),asym=inner-(lw?lw+2:0);
+  const fitsSym=G.lines.every(l=>textW(l,500,G.hf)<=sym);
+  const tw=fitsSym?sym:asym;
+  const t=G.lines.map(l=>`<div style="font-size:${fit(l,500,G.hf,tw,G.hf*.5).toFixed(2)}mm">${esc(l)}</div>`).join('');
+  const logo=lw?`<div class="lg" style="width:${lw.toFixed(2)}mm;height:${lh.toFixed(2)}mm"></div>`:'';
+  const spacer=lw&&fitsSym?`<div style="width:${lw.toFixed(2)}mm;flex:none"></div>`:'';
+  return `<div class="hd" style="height:${G.headH.toFixed(2)}mm;padding-bottom:2.5mm">${logo}<div class="t">${t}</div>${spacer}</div>`;
+}
+const OUT=';outline:.2mm solid #b5b5b5;outline-offset:-.1mm';
+function cardHTML(c,G,outline){
+  const n=c.codes.length,H=G.Hc(n),W=+S.width,inner=W-G.pad*2;
+  const avail=H-G.pad*2-G.headH-G.footH,bh=(avail-(n-1)*G.gap)/n;
+  const blks=c.codes.map(code=>{
+    const k=Math.min(1,bh/G.blkMin),py=G.py*k,lf=G.lf*Math.max(.6,k);
+    const lb=labelFor(code).text,lfz=fit(lb,700,lf,inner-4,lf*.3);
+    let cf=Math.min(bh-py*2-lf*1.2-0.8,G.cf*2.4);
+    cf=fit(code,900,cf,inner-4,1);if(k>=1)cf=Math.max(G.cf,cf);
+    const col=S.colors[code[0]]||'#e5e5e5';
+    return `<div class="blk" style="background:${esc(col)};padding:${py.toFixed(2)}mm 2mm"><div class="lb" style="font-size:${lfz.toFixed(2)}mm">${esc(lb)}</div><div class="cd" style="font-size:${cf.toFixed(2)}mm;margin-top:.8mm">${esc(code)}</div></div>`;
+  }).join('');
+  const un=c.unit?`<div class="un" style="font-size:${fit(c.unit,400,G.uf,inner,G.uf*.5).toFixed(2)}mm">${esc(c.unit)}</div>`:'';
+  const nm=`<div class="nm" style="font-size:${fit(c.name||'　',700,G.nf,inner,G.nf*.5).toFixed(2)}mm">${esc(c.name||'　')}</div>`;
+  return `<div class="card" style="width:${W}mm;height:${H}mm;padding:${G.pad}mm${outline?OUT:''}">${headHTML(G,inner)}<div class="bk" style="height:${avail.toFixed(2)}mm;gap:${G.gap}mm">${blks}</div><div class="ft" style="height:${G.footH.toFixed(2)}mm;padding-top:2mm">${un}${nm}</div></div>`;
+}
+function seatHTML(c,outline){
+  const P=S.seat,W=Math.max(20,+P.w||90),H=Math.max(15,+P.h||50),pad=Math.max(0,+P.pad||0),inner=W-2*pad;
+  const col=S.colors[c.seat[0]]||'#e5e5e5',lb=labelFor(c.seat).text;
+  const bandH=+P.showLabel?Math.max(6,H*.2):Math.max(2.5,H*.06);
+  const nameTxt=+P.showName===2?[c.unit,c.name].filter(Boolean).join('　'):+P.showName===1?c.name:'';
+  const nameH=nameTxt?Math.max(5,H*.19):0;
+  const codeH=H-bandH-nameH-pad*2;
+  const bf=bandH*.55,nf=nameH*.68;
+  const cf=Math.max(3,Math.min(codeH*.95,fit(c.seat,900,codeH*.95,inner,1)));
+  return `<div class="card seat" style="width:${W}mm;height:${H}mm${outline?OUT:''}"><div class="sb" style="height:${bandH.toFixed(2)}mm;background:${esc(col)}">${+P.showLabel?`<div class="fitw" style="font-size:${fit(lb,700,bf,W-4,1).toFixed(2)}mm;max-width:100%">${esc(lb)}</div>`:''}</div><div style="flex:1;display:flex;flex-direction:column;padding:${pad}mm ${pad}mm"><div class="sc" style="font-size:${cf.toFixed(2)}mm">${esc(c.seat)}</div>${nameTxt?`<div class="sn fitw" style="font-size:${fit(nameTxt,500,nf,inner,1).toFixed(2)}mm;height:${nameH.toFixed(2)}mm">${esc(nameTxt)}</div>`:''}</div></div>`;
+}
+function signHTML(s,outline){
+  const P=S.sign,W=Math.max(40,+P.w||400),H=Math.max(30,+P.h||280),pad=Math.max(0,+P.pad||0),inner=W-2*pad;
+  const col=S.colors[s.letter]||'#e5e5e5',white=P.bg==='white';
+  let lb=s.label;if(+P.strip)lb=lb.replace(/[【】]/g,'');
+  const lines=S.header.split('\n').map(x=>x.trim()).filter(Boolean),head=lines.join('');
+  const headH=+P.showHeader&&(head||LOGO)?H*.12:0,subH=headH?H*.04:0;
+  const hf=headH*.5,mainH=H-2*pad-headH-subH;
+  const lw=LOGO&&headH?Math.min(headH*.9*LOGO.ratio,inner*.25):0;
+  const hd=headH?`<div class="sh" style="height:${headH.toFixed(2)}mm">${lw?`<div class="lg" style="width:${lw.toFixed(2)}mm;height:${(headH*.9).toFixed(2)}mm"></div>`:''}<div class="fitw" style="font-size:${fit(head,500,hf,inner-lw-4,1).toFixed(2)}mm;max-width:${(inner-lw-4).toFixed(2)}mm">${esc(head)}</div></div>`:'';
+  const cf=+P.codePt>0?+P.codePt*PT:Math.min(mainH*.5,fit(s.letter,900,mainH*.5,inner,1));
+  const codeH=Math.min(mainH*.8,cf*1.05),nameH=mainH-codeH;
+  const start=+P.namePt>0?+P.namePt*PT:Math.min(nameH*.6,inner/Math.max(2,Math.min([...lb].length,8))*0.98);
+  const sub=subH?`<div style="height:${subH.toFixed(2)}mm;flex:none"></div>`:'';
+  const style=white?`background:#fff;border:${Math.max(2,Math.min(W,H)*.03).toFixed(2)}mm solid ${esc(col)}`:`background:${esc(col)}`;
+  return `<div class="card sign" style="width:${W}mm;height:${H}mm;padding:${pad}mm;${style}${outline&&white?'':outline?OUT:''}">${hd}<div class="sc3 fitw" style="height:${codeH.toFixed(2)}mm;line-height:${codeH.toFixed(2)}mm;font-size:${cf.toFixed(2)}mm">${esc(s.letter)}</div><div class="fitbox" style="height:${nameH.toFixed(2)}mm"><div style="font-size:${start.toFixed(2)}mm">${esc(lb)}</div></div>${sub}</div>`;
+}
+/* ---------- module adapters ---------- */
+function mod(m=MOD){
+  if(m==='badge'){const G=geo();return {G,list:CARDS,W:+S.width,h:c=>G.Hc(c.codes.length),html:(c,o)=>cardHTML(c,G,o),P:S,title:'識別證'}}
+  if(m==='seat')return {list:SEATS,W:+S.seat.w,h:()=>+S.seat.h,html:seatHTML,P:S.seat,title:'席位貼'};
+  return {list:SIGNS,W:+S.sign.w,h:()=>+S.sign.h,html:signHTML,P:S.sign,title:'舉牌'};
+}
+function paperDims(P){const p=PAPER[P.paper]||[+P.customW||210,+P.customH||297];return [Math.min(...p),Math.max(...p)]}
+// shelf packing that keeps print order: rows of `cols` items, row height = tallest item in the row
+function packOne(list,M,pw,ph){
+  const W=M.W,P=M.P,m=+P.margin,g=Math.max(0,+P.gap||0),cols=Math.floor((pw-2*m+g)/(W+g));if(cols<1)return null;
+  const pages=[];let pg=[],used=0;
+  for(let i=0;i<list.length;i+=cols){
+    const cs=list.slice(i,i+cols),rh=Math.max(...cs.map(M.h));
+    if(rh>ph-2*m)return null;
+    if(used+(pg.length?g:0)+rh>ph-2*m){pages.push({pw,ph,cols,rows:pg});pg=[];used=0}
+    used+=(pg.length?g:0)+rh;pg.push({cs,h:rh});
+  }
+  if(pg.length)pages.push({pw,ph,cols,rows:pg});
+  return pages;
+}
+// items too tall for the chosen direction go, at the end, onto paper turned the other way
+function pack(list,M){
+  const P=M.P,m=+P.margin,[a,b]=paperDims(P);
+  const ors=P.orient==='portrait'?[[a,b]]:P.orient==='landscape'?[[b,a]]:[[a,b],[b,a]];
+  let best=null;
+  for(const [pw,ph] of ors){
+    const fit=list.filter(c=>M.h(c)<=ph-2*m),over=list.filter(c=>M.h(c)>ph-2*m);
+    const p1=packOne(fit,M,pw,ph);if(!p1)continue;
+    const p2=over.length?packOne(over,M,ph,pw):[];if(!p2)continue;
+    const r={pw,ph,pages:[...p1,...p2],over:over.length,cols:p1[0]?.cols||p2[0]?.cols};
+    if(!best||r.pages.length<best.pages.length||(r.pages.length===best.pages.length&&r.over<best.over))best=r;
+  }
+  return best;
+}
+const fitHint=(M)=>{const [a,b]=paperDims(M.P),m=+M.P.margin;return `${M.title} ${M.W} mm 寬、最高 ${Math.max(...M.list.map(M.h),0)} mm；${M.P.paper} 扣掉紙邊留白後最大只能放 ${a-2*m}×${b-2*m} mm。請到後台縮小尺寸、減少紙邊留白、或換大一點的紙`};
+
+/* ---------- render ---------- */
+function filtered(){
+  const q=$('#q').value.trim(),fa=$('#fa').value,fn=$('#fn').value;
+  if(MOD==='sign')return SIGNS.filter(s=>(!q||(s.letter+s.label).includes(q))&&(!fa||s.letter===fa));
+  if(MOD==='seat')return SEATS.filter(c=>(!q||(c.name+c.unit+c.seat).includes(q))&&(!fa||c.seat[0]===fa));
+  return CARDS.filter(c=>(!q||(c.name+c.unit+c.codes.join(' ')).includes(q))&&(!fa||c.codes.some(x=>x[0]===fa))&&(!fn||c.codes.length==fn));
+}
+function setLogoStyle(){$('#lgst').textContent=LOGO?`.card .lg{background-image:url("${LOGO.src}")}`:'';$('#logopv').style.backgroundImage=LOGO?`url("${LOGO.src}")`:'none'}
+function render(){
+  const {skipped,warn}=buildCards();const M=mod();
+  renderSettings();
+  $('#fnw').hidden=MOD!=='badge';
+  $$('.mod').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mod===MOD));
+  $('#zoom').value=ZOOM[MOD];
+  const st=$('#stats');
+  if(!DATA&&MOD!=='sign'){st.innerHTML='';$('#proofs').innerHTML=`<div class="empty"><b>還沒有資料</b>在右上角輸入查看密碼讀取試算表裡的總表，或拖入總表 .xlsx。工具依「席位」合併同一人的所有獎項。</div>`;$('#morewrap').innerHTML='';$('#dl').disabled=$('#dl2').disabled=true;$('#warnbox').hidden=true;return}
+  showSrc();
+  const pk=M.P.mode==='self'?pack(M.list,M):null;
+  const printStat=M.P.mode==='self'?(pk?`${M.P.paper}・共 ${pk.pages.length} 張紙`:`${M.P.paper} 放不下`):`每頁 1 張・共 ${M.list.length} 頁`;
+  let tiles;
+  if(MOD==='badge'){
+    const G=M.G,dist={};CARDS.forEach(c=>dist[c.codes.length]=(dist[c.codes.length]||0)+1);
+    const sizes=S.sizeMode==='auto'?`${S.width} × ${G.H(1)}～${G.H(G.maxN)} mm`:`${S.width} × ${G.Hc(1)} mm`;
+    tiles=[[CARDS.length+' 張','識別證'],[Object.keys(dist).sort().map(k=>k+'獎 '+dist[k]).join('・'),'獎數分布'],[sizes,S.sizeMode==='auto'?'識別證尺寸（依獎數）':'識別證尺寸'],[printStat,'列印'],[skipped+' 筆','已略過（'+S.skip+'）']];
+    const fn=$('#fn'),cn=fn.value;fn.innerHTML='<option value="">全部</option>'+Object.keys(dist).sort().map(k=>`<option value="${k}">${k} 獎</option>`).join('');fn.value=cn;
+  }else if(MOD==='seat'){
+    tiles=[[SEATS.length+' 張','席位貼（一個席位一張）'],[`${S.seat.w} × ${S.seat.h} mm`,'席位貼尺寸'],[printStat,'列印'],[skipped+' 筆','已略過（'+S.skip+'）']];
+  }else{
+    const n=new Set(SIGNS.map(s=>s.letter+s.label)).size;
+    tiles=[[SIGNS.length+' 張',`舉牌（${n} 種 × ${Math.max(1,+S.sign.copies||1)} 份）`],[`${S.sign.w} × ${S.sign.h} mm`,'舉牌尺寸'],[printStat,'列印'],['獎項顯示名稱','資料來源（後台）']];
+  }
+  st.innerHTML=tiles.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const fa=$('#fa'),cur=fa.value,ls=MOD==='sign'?[...new Set(SIGNS.map(s=>s.letter))]:[...new Set(CARDS.flatMap(c=>c.codes.map(x=>x[0])))].sort();
+  fa.innerHTML='<option value="">全部</option>'+ls.map(l=>`<option value="${l}">${l}　${esc(letterName(l))}</option>`).join('');fa.value=cur;
+  const list=filtered(),noun=MODS[MOD].name;
+  $('#proofs').innerHTML=list.length?list.slice(0,SHOWN).map(x=>M.html(x,false)).join(''):`<div class="empty"><b>沒有符合的${noun}</b>換個搜尋字或清除篩選。</div>`;
+  $('#proofs').style.zoom=ZOOM[MOD]/100;shrink($('#proofs'));
+  $('#morewrap').innerHTML=list.length>SHOWN?`<button class="btn more" id="more">再顯示 ${Math.min(120,list.length-SHOWN)} 張（共 ${list.length} 張）</button>`:'';
+  $('#more')?.addEventListener('click',()=>{SHOWN+=120;render()});
+  $('#dl').disabled=$('#dl2').disabled=!list.length;$('#dl').textContent=`開啟${noun}列印頁（${list.length} 張）`;
+  const um=[...new Set(CARDS.flatMap(c=>c.codes).filter(x=>!labelFor(x).ok).map(x=>x.replace(/-\d+$/,'')))];
+  const w=MOD==='badge'?[...warn]:[];
+  if(MOD==='badge'&&S.sizeMode==='fixed'){const G=M.G,sm=CARDS.filter(c=>G.H(c.codes.length)>G.Hc(1)).length;if(sm)w.push(`有 ${sm} 張證在 ${G.Hc(1)} mm 高度內放不下 ${S.codeMinPt}pt 的受獎編號，字會自動縮小；要維持 ${S.codeMinPt}pt，高度請設 ${G.H(G.maxN)} mm 以上`)}
+  if(um.length)w.unshift(`這些梯沒有對應的獎項名稱，請到後台補：${um.join('、')}`);
+  if(M.P.mode==='self'&&!pk)w.unshift(fitHint(M));
+  else if(M.P.mode==='self'&&pk.over)w.unshift(`有 ${pk.over} 張${noun}比 ${M.P.paper}${pk.pw>pk.ph?'橫向':'直向'}高，已另外排在${pk.pw>pk.ph?'直向':'橫向'}的紙上，放在列印檔最後`);
+  const wb=$('#warnbox');wb.hidden=!w.length;wb.innerHTML=w.length?`<div class="warn"><b>請檢查 ${w.length} 項</b><ul class="w">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+}
+function prBox(m){
+  const P=PM(m),it=m==='badge'?'證':m==='seat'?'張':'牌';
+  return `<label class="f">印製方式<select data-m="${m}" data-f="mode"><option value="self">自己印（排在整張紙上）</option><option value="shop">送印刷廠（一頁一張＋出血）</option></select></label>
+<label class="f">紙張<select data-m="${m}" data-f="paper">${Object.keys(PAPER).map(k=>`<option value="${k}">${k}${PAPER[k]?`（${PAPER[k][0]}×${PAPER[k][1]}）`:''}</option>`).join('')}</select></label>
+<label class="f">方向<select data-m="${m}" data-f="orient"><option value="auto">自動（排最多張）</option><option value="portrait">直向</option><option value="landscape">橫向</option></select></label>
+<label class="f cwh">自訂寬 mm<input data-m="${m}" data-f="customW" type="number" min="50" max="3000"></label>
+<label class="f cwh">自訂高 mm<input data-m="${m}" data-f="customH" type="number" min="50" max="3000"></label>
+<label class="f">紙邊留白 mm<input data-m="${m}" data-f="margin" type="number" min="0" max="30"></label>
+<label class="f">${it}與${it}間距 mm<input data-m="${m}" data-f="gap" type="number" min="0" max="30"></label>
+<label class="f">出血 mm（印刷廠）<input data-m="${m}" data-f="bleed" type="number" min="0" max="10"></label>
+<label class="f">細框線（自己印）<select data-m="${m}" data-f="outline"><option value="1">印</option><option value="0">不印</option></select></label>`;
+}
+['badge','seat','sign'].forEach(m=>{$('#pr-'+m).innerHTML=prBox(m)});
+function renderSettings(){
+  $$('[data-for]').forEach(b=>{b.hidden=!(b.dataset.for==='all'||b.dataset.for===MOD)});
+  $('#setfor').textContent=`目前顯示「${MODS[MOD].name}」的設定與共用設定，切換上方的項目可以設定其他兩種。`;
+  ['badge','seat','sign'].forEach(m=>$$(`#pr-${m} .cwh`).forEach(e=>e.hidden=PM(m).paper!=='自訂'));
+  const ls=[...new Set([...LETTERS,...CARDS.flatMap(c=>c.codes.map(x=>x[0]))])].sort();
+  if(!$('#colors').contains(document.activeElement))$('#colors').innerHTML=ls.map(l=>`<label class="swi"><input type="color" data-l="${l}" value="${esc(S.colors[l]||'#e5e5e5')}"><b>${l}</b><span>${esc(letterName(l))}</span></label>`).join('');
+  renderChips(ls);
+  ['seat','sign'].forEach(m=>{
+    if(!CARDS.length&&m!=='sign'){$('#li-'+m).textContent='';return}
+    const M=mod(m),pk=M.P.mode==='self'?pack(M.list,M):null;
+    $('#li-'+m).textContent=M.P.mode==='self'?(pk?`紙張 ${pk.pw}×${pk.ph} mm（${pk.pw<pk.ph?'直向':'橫向'}），每排 ${pk.cols} 張，共 ${M.list.length} 張、${pk.pages.length} 張紙。`:fitHint(M)+'。'):`每頁一張，另加 ${M.P.bleed} mm 出血與裁切標記，共 ${M.list.length} 頁。`;
+  });
+  if(MOD!=='badge')return;
+  const G=geo();
+  $('#unifyWrap').hidden=S.sizeMode!=='uniform';$('#fixedWrap').hidden=S.sizeMode!=='fixed';
+  $('#orderWrap').hidden=S.sort!=='award'&&S.seat.sort!=='award';
+  $('#sizenote').textContent=S.sizeMode==='fixed'?`每張都是 ${S.width} × ${G.Hc(1)} mm。受獎編號要維持 ${S.codeMinPt}pt，最多獎（${G.maxN} 獎）需要 ${G.H(G.maxN)} mm；高度不夠時，色塊和字會自動縮小塞進去。`:S.sizeMode==='auto'?`依獎數可大可小：1 獎 ${G.H(1)} mm 高，每多 1 獎約加 ${Math.round(G.blkMin+G.gap)} mm。自己印時同一排的證高度可能不同，建議保留細框線方便裁切。`:'長度填 0 會依總表裡最多獎的人計算；填較小的數字可讓多數人的證變短，獎數超過的人自動排成較長的證。';
+  const M=mod('badge'),pk=CARDS.length&&S.mode==='self'?pack(CARDS,M):null;
+  $('#li-badge').textContent=!CARDS.length?'':S.mode==='self'?(pk?`紙張 ${pk.pw}×${pk.ph} mm（${pk.pw<pk.ph?'直向':'橫向'}），每排 ${pk.cols} 張，共 ${pk.pages.length} 張紙${pk.over?`；其中 ${pk.over} 張太高，另外排在轉向的紙上`:''}。`:'有識別證比紙張大，排不下，請看下方「列印尺寸檢查」。'):`每頁依證的高度另加 ${S.bleed} mm 出血與裁切標記，一頁一張。`;
+  const [pa,pb]=paperDims(S),m=+S.margin,ns=[...new Set(CARDS.map(c=>c.codes.length))].sort((x,y)=>x-y);
+  const roomP=pb-2*m,roomL=pa-2*m;
+  $('#fitcheck').innerHTML=!CARDS.length?'':`<table class="fc"><thead><tr><th>獎數</th><th>張數</th><th>證的高度</th><th>維持字級最少需要</th><th>${esc(S.paper)} 直向（可放 ${roomP} mm）</th><th>${esc(S.paper)} 橫向（可放 ${roomL} mm）</th></tr></thead><tbody>${ns.map(n=>{const h=G.Hc(n),cnt=CARDS.filter(c=>c.codes.length===n).length;return `<tr><td>${n} 獎</td><td>${cnt}</td><td><b>${h} mm</b></td><td class="${G.H(n)>h?'no':''}">${G.H(n)} mm${G.H(n)>h?'（會縮字）':''}</td><td class="${h<=roomP?'ok':'no'}">${h<=roomP?'放得下':'超過 '+(h-roomP)+' mm'}</td><td class="${h<=roomL?'ok':'no'}">${h<=roomL?'放得下':'超過 '+(h-roomL)+' mm'}</td></tr>`}).join('')}</tbody></table><p class="note">寬 ${S.width} mm。超過時可以：調小上方的字級（獎項名稱、分會、姓名影響最大）、把紙邊留白改小（最少約 4 mm）、方向改「自動」、或換 A3／B4。方向固定時，太高的證會自動改排在轉向的紙上。</p>`;
+}
+function renderChips(ls){
+  const ord=S.awardOrder.split('');ls.forEach(l=>{if(!ord.includes(l))ord.push(l)});S.awardOrder=ord.join('');
+  $('#chips').innerHTML=ord.map((l,i)=>`<span class="chip" draggable="true" data-l="${l}" title="點一下移到最前面"><i style="background:${esc(S.colors[l]||'#e5e5e5')}">${l}</i>${esc(letterName(l)||'')}<small>${i+1}</small></span>`).join('');
+}
+function renderRules(){
+  $('#rules').innerHTML=S.rules.map((r,i)=>`<tr data-i="${i}"><td><span class="hdl" draggable="true" data-i="${i}" title="拖曳排序">⋮⋮</span></td><td><input data-i="${i}" data-k="0" value="${esc(r[0])}" maxlength="2"></td><td><input data-i="${i}" data-k="1" value="${esc(r[1])}" placeholder="（全部）"></td><td><input data-i="${i}" data-k="2" value="${esc(r[2])}"></td><td><button class="x" data-up="${i}" aria-label="上移">↑</button><button class="x" data-dn="${i}" aria-label="下移">↓</button><button class="x" data-del="${i}" aria-label="刪除">×</button></td></tr>`).join('');
+}
+const FIELDS=['header','sizeMode','fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','skip','sort','pad'];
+const NUM=new Set(['fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','pad']);
+const TXT=new Set(['mode','paper','orient','sort','group','bg']);
+function fillForm(){FIELDS.forEach(f=>{$('#s-'+f).value=S[f]});$$('[data-m]').forEach(e=>{e.value=PM(e.dataset.m)[e.dataset.f]});renderRules();setLogoStyle()}
+FIELDS.forEach(f=>$('#s-'+f).addEventListener('input',e=>{let v=e.target.value;if(NUM.has(f))v=+v||0;if(f==='codeMinPt')v=Math.max(v,24);S[f]=v;dirty();render()}));
+$('#p-set').addEventListener('input',e=>{const d=e.target.dataset;if(!d.m||!d.f)return;const v=e.target.value;PM(d.m)[d.f]=TXT.has(d.f)?v:(+v||0);dirty();render()});
+$('#colors').addEventListener('input',e=>{const l=e.target.dataset.l;if(!l)return;S.colors[l]=e.target.value;dirty();render()});
+const moveRule=(from,to)=>{if(to<0||to>=S.rules.length||from===to)return;const [r]=S.rules.splice(from,1);S.rules.splice(to,0,r);renderRules();dirty();render()};
+$('#rules').addEventListener('input',e=>{const i=e.target.dataset.i,k=e.target.dataset.k;if(i==null||k==null)return;S.rules[i][k]=k==0?e.target.value.toUpperCase().trim():e.target.value.trim();dirty();render()});
+$('#rules').addEventListener('click',e=>{const d=e.target.dataset;if(d.del!=null){S.rules.splice(+d.del,1);renderRules();dirty();render()}else if(d.up!=null)moveRule(+d.up,+d.up-1);else if(d.dn!=null)moveRule(+d.dn,+d.dn+1)});
+let dragRule=null;
+$('#rules').addEventListener('dragstart',e=>{const h=e.target.closest?.('.hdl');if(!h)return;dragRule=+h.dataset.i;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','r')}catch(_){};e.dataTransfer.setDragImage(h.closest('tr'),10,10)});
+$('#rules').addEventListener('dragover',e=>{if(dragRule==null)return;e.preventDefault();$$('#rules tr.over').forEach(t=>t.classList.remove('over'));e.target.closest('tr')?.classList.add('over')});
+$('#rules').addEventListener('drop',e=>{if(dragRule==null)return;e.preventDefault();const tr=e.target.closest('tr');if(tr){let to=+tr.dataset.i;if(to>dragRule)to--;moveRule(dragRule,to)}dragRule=null});
+$('#rules').addEventListener('dragend',()=>{dragRule=null;$$('#rules tr.over').forEach(t=>t.classList.remove('over'))});
+$('#addrule').onclick=()=>{S.rules.push(['','','']);renderRules();dirty()};
+let dragChip=null;
+const chips=$('#chips');
+chips.addEventListener('dragstart',e=>{const c=e.target.closest('.chip');if(!c)return;dragChip=c.dataset.l;try{e.dataTransfer.setData('text/plain',dragChip)}catch(_){}});
+chips.addEventListener('dragover',e=>{if(!dragChip)return;e.preventDefault();chips.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));e.target.closest('.chip')?.classList.add('over')});
+chips.addEventListener('drop',e=>{if(!dragChip)return;e.preventDefault();const c=e.target.closest('.chip');if(c&&c.dataset.l!==dragChip){const o=S.awardOrder.replace(dragChip,'').split('');o.splice(o.indexOf(c.dataset.l),0,dragChip);S.awardOrder=o.join('');dirty();render()}dragChip=null});
+chips.addEventListener('dragend',()=>{dragChip=null;chips.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
+chips.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;S.awardOrder=c.dataset.l+S.awardOrder.replace(c.dataset.l,'');dirty();render()});
+function dirty(){$('#savenote').textContent='有變更尚未儲存'}
+
+/* ---------- logo ---------- */
+$('#logofile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{const k=Math.min(1,500/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+    let src=c.toDataURL('image/png');if(src.length>200000){x.globalCompositeOperation='destination-over';x.fillStyle='#fff';x.fillRect(0,0,w,h);src=c.toDataURL('image/jpeg',.85)}
+    LOGO={src,ratio:w/h};URL.revokeObjectURL(url);setLogoStyle();dirty();render()};
+  img.onerror=()=>{$('#savenote').textContent='這個圖檔無法讀取，請改用 PNG 或 JPG'};img.src=url;e.target.value='';
+});
+$('#logodel').onclick=()=>{LOGO=null;setLogoStyle();dirty();render()};
+
+/* ---------- settings persistence ---------- */
+async function saveSettings(){
+  const json=JSON.stringify(S);LS('badge-settings',json);LS('badge-logo',LOGO?JSON.stringify(LOGO):null);
+  const note=$('#savenote');
+  if(!API()){note.textContent='已存在這台電腦（尚未設定 Apps Script 網址，所以沒有共用）';return}
+  const pw=$('#adminpw').value.trim();if(!pw){note.textContent='請先輸入管理密碼，再按儲存';$('#adminpw').focus();return}
+  note.textContent='儲存中…';
+  try{const r=await api({action:'saveSettings',admin:pw,settings:json,logo:LOGO?JSON.stringify(LOGO):''});
+    if(r.ok){note.textContent='已存到試算表，大家重新整理就會套用';SS('award-admin',pw)}
+    else note.textContent=r.error==='admin_denied'?'管理密碼不對':'儲存失敗：'+r.error;
+  }catch(e){note.textContent='連不到 Apps Script：'+e.message}
+}
+$('#save').onclick=saveSettings;
+$('#reset').onclick=()=>{if($('#reset').dataset.ok){S=JSON.parse(JSON.stringify(DEF));fillForm();render();dirty();$('#reset').textContent='還原預設';delete $('#reset').dataset.ok}else{$('#reset').dataset.ok=1;$('#reset').textContent='確定還原？再按一次'}};
+function applyJSON(j){try{const o=JSON.parse(j),d=JSON.parse(JSON.stringify(DEF));S={...d,...o,colors:{...d.colors,...(o.colors||{})},seat:{...d.seat,...(o.seat||{})},sign:{...d.sign,...(o.sign||{})}};}catch(e){}}
+function applyLogo(o){LOGO=o&&okSrc(o.src)?{src:o.src,ratio:+o.ratio||1}:null}
+
+/* ---------- file ---------- */
+function loadFile(f){
+  if(!window.XLSX){$('#fileinfo').textContent='讀取元件尚未載入，請稍候再試';return}
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const wb=XLSX.read(rd.result,{type:'array'});
+    const ws=wb.Sheets['總表']||wb.Sheets[wb.SheetNames[0]];
+    const p=parseAOA(XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}));
+    const d=new Date(),pz=n=>String(n).padStart(2,'0');
+    const raw=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).map(r=>r.map(v=>String(v??'')));
+    while(raw.length&&!raw[raw.length-1].some(Boolean))raw.pop();
+    DATA={file:f.name,time:`${d.getMonth()+1}/${d.getDate()} ${pz(d.getHours())}:${pz(d.getMinutes())} 載入`,src:'xlsx',raw,...p};
+    SHOWN=60;render();
+  }catch(e){$('#fileinfo').textContent='無法讀取：'+e.message}};
+  rd.readAsArrayBuffer(f);
+}
+$('#file').addEventListener('change',e=>e.target.files[0]&&loadFile(e.target.files[0]));
+const dr=$('#drop');
+['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('on')}));
+['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('on')}));
+dr.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];f&&loadFile(f)});
+
+/* ---------- print file ---------- */
+function printHTML(list,M){
+  const W=M.W,P=M.P,shop=P.mode==='shop';let pages='',css='';
+  const mk=(x,y,w,h)=>`<i style="left:${x.toFixed(2)}mm;top:${y.toFixed(2)}mm;width:${w}mm;height:${h}mm"></i>`;
+  if(shop){
+    const b=+P.bleed,o=8+b,hs=new Set();
+    for(const c of list){
+      const h=M.h(c),pw=W+2*o,ph=h+2*o,nm=`p${h}`.replace(/\./g,'_');
+      if(!hs.has(nm)){hs.add(nm);css+=`@page ${nm}{size:${pw}mm ${ph}mm;margin:0}.${nm}{page:${nm};width:${pw}mm;height:${ph}mm}`}
+      let m='';[[o,o],[o+W,o],[o,o+h],[o+W,o+h]].forEach(([x,y],k)=>{const sx=k%2?1:-1,sy=k<2?-1:1;m+=mk(sx<0?x-b-5:x+b,y-0.1,5,.2)+mk(x-0.1,sy<0?y-b-5:y+b,.2,5)});
+      pages+=`<section class="sheet ${nm}"><div style="position:absolute;left:${o}mm;top:${o}mm">${M.html(c,false)}</div>${m}</section>`;
+    }
+  }else{
+    const pk=pack(list,M);if(!pk)return null;const sz=new Set();
+    for(const pg of pk.pages){
+      const nm=`g${pg.pw}x${pg.ph}`.replace(/\./g,'_');
+      if(!sz.has(nm)){sz.add(nm);css+=`@page ${nm}{size:${pg.pw}mm ${pg.ph}mm;margin:0}.${nm}{page:${nm};width:${pg.pw}mm;height:${pg.ph}mm}`}
+      const g=Math.max(0,+P.gap||0),gw=pg.cols*W+(pg.cols-1)*g,tot=pg.rows.reduce((s,r)=>s+r.h,0)+g*(pg.rows.length-1),x0=(pg.pw-gw)/2,y0=(pg.ph-tot)/2,ml=Math.min(4,x0-1),mt=Math.min(4,y0-1);
+      let body='',m='',y=y0;const ys=new Set(),xs=new Set();
+      for(let k=0;k<pg.cols;k++){xs.add((x0+k*(W+g)).toFixed(2));xs.add((x0+k*(W+g)+W).toFixed(2))}
+      for(const r of pg.rows){r.cs.forEach((c,k)=>{body+=`<div style="position:absolute;left:${(x0+k*(W+g)).toFixed(2)}mm;top:${y.toFixed(2)}mm">${M.html(c,+P.outline)}</div>`});ys.add(y.toFixed(2));ys.add((y+r.h).toFixed(2));y+=r.h+g}
+      if(mt>.5)for(const x of xs)m+=mk(+x-.1,y0-mt-1,.2,mt)+mk(+x-.1,y0+tot+1,.2,mt);
+      if(ml>.5)for(const yy of ys)m+=mk(x0-ml-1,+yy-.1,ml,.2)+mk(x0+gw+1,+yy-.1,ml,.2);
+      pages+=`<section class="sheet ${nm}">${body}${m}</section>`;
+    }
+  }
+  const cardCss=[...$('#st').sheet.cssRules].map(r=>r.cssText).filter(t=>t.startsWith('.card')).join('\n');
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${M.title} 列印檔</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>@page{margin:0}html,body{margin:0;background:#888}${cardCss}${$('#lgst').textContent}
+.sheet{position:relative;background:#fff;margin:6mm auto;overflow:hidden;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet i{position:absolute;background:#000;display:block}${css}
+.tool{position:sticky;top:0;z-index:9;background:#1d1a16;color:#fff;font:15px/1.6 "Noto Sans TC","Microsoft JhengHei",sans-serif;padding:10px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.tool button{font:inherit;font-weight:700;background:#f59a3c;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}
+@media print{html,body{background:#fff}.tool{display:none}.sheet{margin:0;box-shadow:none}}</style></head><body>
+<div class="tool"><button onclick="print()">列印／存成 PDF</button><span>共 ${list.length} 張${M.title}・${shop?'印刷廠版（一頁一張，含 '+P.bleed+'mm 出血與裁切標記）':'自行列印版（'+esc(P.paper)+'）'}。列印時「紙張大小」選 ${esc(shop?'預設':P.paper)}、「縮放」選「預設」或 100%、「邊界」選「無」，並勾選「背景圖形」。</span></div>
+${pages}<script>(${shrink.toString()})(document);document.fonts&&document.fonts.ready.then(()=>(${shrink.toString()})(document));<\/script></body></html>`;
+}
+function makePrint(){
+  const M=mod(),list=filtered();if(!list.length)return null;const note=$('#dlnote');
+  const html=printHTML(list,M);if(!html){note.textContent=`${M.title}比紙張大，請到後台換紙張或方向`;return null}
+  const d=new Date(),pz=n=>String(n).padStart(2,'0');
+  const fn=`${M.title}_${M.P.mode==='shop'?'印刷廠':'自行列印_'+M.P.paper.replace('+','plus')}_${d.getFullYear()}${pz(d.getMonth()+1)}${pz(d.getDate())}-${pz(d.getHours())}${pz(d.getMinutes())}.html`;
+  return {url:URL.createObjectURL(new Blob([html],{type:'text/html'})),fn};
+}
+$('#dl').onclick=()=>{const p=makePrint();if(!p)return;const w=window.open(p.url,'_blank');$('#dlnote').textContent=w?'已在新分頁開啟，按「列印／存成 PDF」。':'瀏覽器擋住了新分頁，請允許彈出視窗，或改按「下載列印檔」。'};
+$('#dl2').onclick=()=>{const p=makePrint();if(!p)return;const a=document.createElement('a');a.href=p.url;a.download=p.fn;document.body.appendChild(a);a.click();a.remove();$('#dlnote').textContent='已下載，用 Chrome 或 Edge 開啟後按「列印／存成 PDF」。'};
+
+/* ---------- Apps Script ---------- */
+const SS=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
+const API=()=>String(window.AWARD_API||LS('award-api')||'').trim();
+async function api(body){const r=await fetch(API(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
+async function apiGet(q){const r=await fetch(API()+'?'+new URLSearchParams(q));return r.json()}
+const fmtTime=t=>{if(!t)return '';const d=new Date(t);if(isNaN(d))return t;const pz=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pz(d.getHours())}:${pz(d.getMinutes())}`};
+let SRCMSG='';
+function showSrc(){
+  const has=!!API(),info=$('#srcinfo');
+  $('#syncrow').hidden=!(DATA&&DATA.src==='xlsx'&&has);
+  $('#srcbtns').hidden=!has||!LS('award-view');
+  $('#unlock').hidden=!has||!!(DATA&&DATA.src==='sheet');
+  if(DATA)info.innerHTML=`<b>${DATA.src==='sheet'?'總表：Google 試算表':'總表：'+esc(DATA.file)}</b>${DATA.src==='sheet'?(DATA.time?'最後同步 '+esc(DATA.time):''):esc(DATA.time)+'（只在這台電腦）'}`;
+  else info.innerHTML=has?`<b>總表在 Google 試算表</b>${esc(SRCMSG||'輸入查看密碼即可讀取')}`:`<b>尚未連線資料庫</b>請到後台「資料庫連線」填 Apps Script 網址，或直接拖入 .xlsx`;
+}
+async function loadRemoteSettings(){
+  if(!API())return;
+  try{const r=await apiGet({action:'settings'});if(!r.ok)return;
+    if(r.settings){applyJSON(r.settings);LS('badge-settings',r.settings)}
+    if(r.logo){try{applyLogo(JSON.parse(r.logo))}catch(e){}}else LOGO=null;
+    LS('badge-logo',LOGO?JSON.stringify(LOGO):null);fillForm();render();
+  }catch(e){SRCMSG='連不到 Apps Script，先用這台電腦上次的設定';showSrc()}
+}
+async function loadRemoteData(key){
+  if(!API()||!key)return;
+  SRCMSG='讀取中…';showSrc();
+  try{const r=await api({action:'data',key});
+    if(r.ok){const p=parseAOA(r.rows);DATA={file:r.file||'Google 試算表',time:fmtTime(r.at),src:'sheet',...p};LS('award-view',key);SRCMSG='';SHOWN=60;render()}
+    else{if(r.error==='view_denied'){LS('award-view',null);SRCMSG='查看密碼不對，請再輸入一次'}else SRCMSG=r.error.includes('找不到標題列')?'試算表的總表還是空的，請先拖入 .xlsx 同步':'讀取失敗：'+r.error;showSrc()}
+  }catch(e){SRCMSG=String(e.message||e).includes('標題列')?'試算表的總表還是空的，請先拖入 .xlsx 並同步':'連不到 Apps Script：'+e.message;showSrc()}
+}
+$('#unlock').addEventListener('submit',e=>{e.preventDefault();const k=$('#viewpw').value.trim();if(k)loadRemoteData(k)});
+$('#reload').onclick=()=>{const k=LS('award-view');if(k)loadRemoteData(k)};
+$('#logout').onclick=()=>{LS('award-view',null);SS('award-admin','');$('#adminpw').value='';DATA=null;SRCMSG='已登出';render()};
+$('#sync').onclick=async()=>{
+  const n=$('#syncnote'),pw=$('#adminpw').value.trim()||SS('award-admin')||'';
+  if(!pw){n.textContent='請先到「後台設定」輸入管理密碼';return}
+  if(!$('#sync').dataset.ok){$('#sync').dataset.ok=1;$('#sync').textContent='會覆蓋試算表的總表，確定？再按一次';return}
+  delete $('#sync').dataset.ok;$('#sync').textContent='同步中…';
+  try{const r=await api({action:'saveData',admin:pw,rows:DATA.raw,file:DATA.file});
+    $('#sync').textContent='把這份 .xlsx 同步到試算表';
+    if(r.ok){SS('award-admin',pw);n.textContent=`已同步 ${r.rows} 列`;const k=LS('award-view')||pw;loadRemoteData(k)}
+    else n.textContent=r.error==='admin_denied'?'管理密碼不對':'同步失敗：'+r.error;
+  }catch(e){$('#sync').textContent='把這份 .xlsx 同步到試算表';n.textContent='連不到 Apps Script：'+e.message}
+};
+$('#apiurl').value=window.AWARD_API||LS('award-api')||'';
+if(window.AWARD_API)$('#apiurl').disabled=true;
+$('#apitest').onclick=async()=>{
+  const u=$('#apiurl').value.trim(),n=$('#apinote');
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){n.textContent='網址格式不對，應該是 https://script.google.com/macros/s/…/exec';return}
+  if(!window.AWARD_API)LS('award-api',u);n.textContent='測試中…';
+  try{const r=await apiGet({action:'ping'});n.textContent=r.ok?(r.configured?'連線成功':'連線成功，但 Apps Script 還沒設定兩個密碼'):'連線失敗';if(r.ok){loadRemoteSettings();showSrc()}}catch(e){n.textContent='連不到：'+e.message}
+};
+
+/* ---------- tabs & misc ---------- */
+const tab=(on)=>{$('#t-prev').setAttribute('aria-selected',on==='prev');$('#t-set').setAttribute('aria-selected',on==='set');$('#p-prev').hidden=on!=='prev';$('#p-set').hidden=on!=='set'};
+$('#t-prev').onclick=()=>tab('prev');$('#t-set').onclick=()=>tab('set');
+$('#mods').addEventListener('click',e=>{const b=e.target.closest('.mod');if(!b)return;MOD=b.dataset.mod;SHOWN=60;$('#fa').value='';$('#fn').value='';LS('badge-mod',MOD);render()});
+['q','fa','fn'].forEach(id=>$('#'+id).addEventListener('input',()=>{SHOWN=60;render()}));
+$('#zoom').addEventListener('input',e=>{ZOOM[MOD]=+e.target.value;$('#proofs').style.zoom=e.target.value/100});
+
+/* ---------- boot ---------- */
+const ls=LS('badge-settings');if(ls)applyJSON(ls);
+const lg=LS('badge-logo');if(lg){try{applyLogo(JSON.parse(lg))}catch(e){}}
+const lm=LS('badge-mod');if(MODS[lm])MOD=lm;
+fillForm();render();
+document.fonts&&document.fonts.ready.then(render);
+loadRemoteSettings().then(()=>{const k=LS('award-view');if(k)loadRemoteData(k);else showSrc()});
+}
+</script>
+
+</body>
+</html>
