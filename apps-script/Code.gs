@@ -2,7 +2,7 @@
  * 頒獎典禮套印 API（綁定在「頒獎典禮套印資料庫」試算表）
  * 指令碼屬性（專案設定 → 指令碼屬性）：
  *   VIEW_PASSWORD  查看密碼：讀取總表（含姓名）時需要
- *   ADMIN_PASSWORD 管理密碼：儲存後台設定、上傳總表時需要（也可當查看密碼）
+ *   ADMIN_PASSWORD 管理密碼：儲存後台設定、上傳總表、儲存席位調整時需要（也可當查看密碼）
  * 部署：部署 → 新增部署作業 → 類型「網頁應用程式」
  *   執行身分：我　／　誰可以存取：所有人
  */
@@ -43,6 +43,26 @@ function handle_(p) {
         return withLock_(function () {
           const n = writeData_(p.rows, String(p.file || ''));
           return out_({ ok: true, rows: n });
+        });
+      case 'seatMoves':
+        if (!canView_(p.key)) return denied_('view_denied');
+        return out_(Object.assign({ ok: true }, readMoves_()));
+      case 'saveSeatMoves':
+        if (!isAdmin_(p.admin)) return denied_('admin_denied');
+        return withLock_(function () {
+          const cur = readMoves_();
+          // 以版本號防止兩個人同時調整互相覆蓋：不是以最新版為基礎的儲存一律退回
+          if (Number(p.rev || 0) !== cur.rev) return out_(Object.assign({ ok: false, error: 'conflict' }, cur));
+          let mv;
+          try { mv = JSON.parse(String(p.moves || '{}')); } catch (err) { return out_({ ok: false, error: 'bad_moves' }); }
+          const clean = {};
+          Object.keys(mv || {}).forEach(function (k) {
+            const v = mv[k];
+            if (/^[A-Z]+-\d+-\d+$/.test(k) && v) clean[k] = { b: Math.max(0, v.b | 0), r: Math.max(1, v.r | 0), c: Math.max(1, v.c | 0) };
+          });
+          const rec = { moves: JSON.stringify(clean), rev: cur.rev + 1, at: new Date().toISOString(), n: Object.keys(clean).length };
+          writeCell_('seatMoves', JSON.stringify(rec));
+          return out_(Object.assign({ ok: true }, rec));
         });
       default:
         return out_({ ok: false, error: 'unknown_action' });
@@ -96,6 +116,14 @@ function writeCell_(key, text) {
   rng.setValues([parts]);
 }
 
+/** 席位圖的手動調整：{ moves: '{"B-3-12":{"b":0,"r":5,"c":3}}', rev, at } */
+function readMoves_() {
+  try {
+    const o = JSON.parse(readCell_('seatMoves') || '{}');
+    return { moves: o.moves || '{}', rev: Number(o.rev) || 0, at: o.at || '', n: Number(o.n) || 0 };
+  } catch (e) { return { moves: '{}', rev: 0, at: '', n: 0 }; }
+}
+
 function readData_() {
   const sh = SpreadsheetApp.getActive().getSheetByName(DATA_SHEET);
   if (!sh || sh.getLastRow() < 1) return { rows: [], file: '', at: '' };
@@ -127,5 +155,6 @@ function writeData_(rows, file) {
 function checkSetup() {
   Logger.log('VIEW_PASSWORD：' + (prop_('VIEW_PASSWORD') ? '已設定' : '未設定'));
   Logger.log('ADMIN_PASSWORD：' + (prop_('ADMIN_PASSWORD') ? '已設定' : '未設定'));
+  Logger.log('席位調整：' + readMoves_().n + ' 席（版本 ' + readMoves_().rev + '）');
   Logger.log('總表列數：' + (SpreadsheetApp.getActive().getSheetByName(DATA_SHEET) || { getLastRow: function () { return 0; } }).getLastRow());
 }

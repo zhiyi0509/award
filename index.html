@@ -115,6 +115,39 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 .card.sign .pc{display:inline-block;border-radius:.16em;padding:0 .22em;margin-right:.25em;line-height:1.15}
 .card.sign .sc3{text-align:center;font-weight:900;white-space:nowrap;overflow:hidden;flex:none;letter-spacing:-.01em}
 .card.sign .ss{text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;flex:none}
+/* 席位圖模組 */
+.smbar{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line)}
+.smedit{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-top:8px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 40%,var(--bg))}
+.smmsg{font-size:13px;flex:1 1 320px}
+.smpick{color:#1565c0}
+.smhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:baseline;margin-top:10px}
+.smbig{font-size:clamp(30px,4.4vw,48px);font-weight:900;line-height:1;white-space:nowrap}
+.smlbl{font-size:17px;font-weight:700}
+.smsum{grid-column:1/-1;color:var(--mute);font-size:14px}
+.smaway{color:var(--warn)}
+.smwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:12px;max-height:78svh}
+.smwrap svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.smwrap.real svg{width:1900px;max-width:none}
+.smwrap.editing svg{touch-action:none}
+.smwrap.editing .st{cursor:grab}
+.smwrap.editing .rl,.smwrap.editing .bt{cursor:pointer}
+.smwrap svg.drag,.smwrap svg.drag .st{cursor:grabbing}
+.smwrap svg text{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.smlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:10px}
+.smlegend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.smlist{columns:2 340px;column-gap:28px;margin-top:14px}
+.smrow{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);break-inside:avoid;cursor:pointer}
+.smrow:hover{background:var(--panel)}
+.smn{font-weight:900;font-size:19px;text-align:center;border-radius:6px;color:#111;line-height:1.5}
+.smnm{font-weight:700}
+.smun{color:var(--mute);font-size:13px}
+.smloc{font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.smloc small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.smrow.away .smloc{color:var(--warn)}
+#tip{position:fixed;z-index:20;max-width:280px;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;pointer-events:none}
+table.hall input,table.hall select{width:100%;font-size:15px;padding:5px 7px}
+table.hall td,table.hall th{padding:3px;font-size:13px;font-weight:500;color:var(--mute);text-align:left}
+@media(max-width:600px){.smhead{grid-template-columns:1fr}}
 @media(max-width:640px){header.band{grid-template-columns:1fr}.drop{min-width:0}h1{font-size:26px}}
 </style>
 <style id="lgst"></style>
@@ -125,11 +158,12 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 <header class="band">
   <div>
     <h1>典禮受獎識別證-席位貼-舉牌套印</h1>
-    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/12-C）</span></p>
+    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/12-D）</span></p>
     <div class="mods" id="mods" role="group" aria-label="製作項目">
       <button class="mod" data-mod="badge" aria-pressed="true">識別證</button>
       <button class="mod" data-mod="seat" aria-pressed="false">席位貼</button>
       <button class="mod" data-mod="sign" aria-pressed="false">舉牌</button>
+      <button class="mod" data-mod="map" aria-pressed="false">席位圖</button>
     </div>
   </div>
   <div class="src">
@@ -156,16 +190,21 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
     <label class="f">搜尋<input id="q" type="search" name="award-search" autocomplete="off" placeholder="姓名、分會、編號或獎名"></label>
     <label class="f" id="faw">含有獎項<select id="fa"><option value="">全部</option></select></label>
     <label class="f" id="fnw">獎數<select id="fn"><option value="">全部</option></select></label>
-    <label class="f">預覽大小<input id="zoom" type="range" min="15" max="100" value="60"></label>
+    <label class="f" id="zw">預覽大小<input id="zoom" type="range" min="15" max="100" value="60"></label>
+    <label class="f" id="mapadminw" hidden>管理密碼（儲存席位調整用）<input id="mapadmin" type="password" autocomplete="off" style="max-width:190px"></label>
+    <button class="btn sm" id="mapdraft" hidden>載入未儲存調整</button>
     <span style="flex:1"></span>
     <div>
       <button class="btn pri" id="dl" disabled>開啟列印頁</button>
+      <button class="btn" id="dl3" hidden>只印目前梯次</button>
       <button class="btn" id="dl2" disabled>下載列印檔</button>
       <div class="note" id="dlnote"></div>
     </div>
   </div>
   <div class="band" id="warnbox" hidden></div>
-  <div class="desk band"><div class="proofs" id="proofs"></div><div id="morewrap"></div></div>
+  <div class="desk band" id="desk"><div class="proofs" id="proofs"></div><div id="morewrap"></div></div>
+  <div class="band" id="mapsec" hidden style="padding-top:0"><div class="empty" id="mapempty" hidden><b>還沒有資料</b>在右上角輸入查看密碼讀取總表，或拖入總表 .xlsx，就會依「席位」自動配到會場座位。</div><div id="smroot"></div></div>
+  <div id="tip" hidden></div>
 </section>
 
 <section id="p-set" hidden>
@@ -220,6 +259,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
           <label class="f">白邊 mm<input data-m="seat" data-f="pad" type="number" min="0" max="30" step="0.5"></label>
           <label class="f">上方色帶顯示獎名<select data-m="seat" data-f="showLabel"><option value="1">顯示</option><option value="0">只留色帶</option></select></label>
           <label class="f">下方顯示<select data-m="seat" data-f="showName"><option value="2">分會＋姓名</option><option value="1">只有姓名</option><option value="0">不顯示</option></select></label>
+          <label class="f">顯示座位（區排號）<select data-m="seat" data-f="showLoc"><option value="0">不顯示</option><option value="1">顯示（依席位圖）</option></select></label>
           <label class="f">列印順序<select data-m="seat" data-f="sort"><option value="seat">依席位（拉班順序）</option><option value="unit">依分會名稱</option><option value="award">依獎項代號（同識別證先後）</option></select></label>
         </div>
       </div>
@@ -250,6 +290,27 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
         <p class="note" id="li-sign"></p>
       </div>
 
+      <div class="box" data-for="map" style="grid-column:1/-1">
+        <h2>會場區塊（由上往下＝入座順序）</h2>
+        <p class="note" style="margin-top:0">每一區一列。第 1 排靠舞台、1 號在最左邊。席位依總表順序，先坐滿第一區再坐下一區。「位置」只影響畫圖：以座位格為單位，前排 上下位置＝0，後排約 14。</p>
+        <div class="scroll"><table class="hall"><thead><tr><th style="width:28px">#</th><th>區名</th><th style="width:70px">排數</th><th style="width:70px">每排座位</th><th style="width:76px">左右位置</th><th style="width:76px">上下位置</th><th>前方桌子文字</th><th style="width:96px"></th></tr></thead><tbody id="hallBlocks"></tbody></table></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="addBlock">＋ 新增區塊</button><span class="note" id="hallnote"></span></div>
+      </div>
+      <div class="box" data-for="map">
+        <h2>保留座</h2>
+        <p class="note" style="margin-top:0">理監事、貴賓、行動不便者等不配給受獎人的座位。</p>
+        <div class="scroll"><table class="hall"><thead><tr><th>區</th><th style="width:60px">排</th><th style="width:60px">從</th><th style="width:60px">到</th><th>標示</th><th style="width:34px"></th></tr></thead><tbody id="hallRes"></tbody></table></div>
+        <button class="btn sm" id="addRes" style="margin-top:8px">＋ 新增保留座</button>
+      </div>
+      <div class="box" data-for="map">
+        <h2>配位規則</h2>
+        <div class="grid2">
+          <label class="f">舞台文字<input data-m="hall" data-f="stage"></label>
+          <label class="f">每個獎項從新的一排開始<select data-m="hall" data-f="newRow"><option value="1">是（引導員好分工）</option><option value="0">否（接著坐，省座位）</option></select></label>
+          <label class="f">同一組的代號<input data-m="hall" data-f="groups" placeholder="例：JK,LMN"></label>
+        </div>
+        <p class="note">同一人多獎只坐一個位子（坐在最早出現的那個獎的席位），所以一個梯次的人常散在不同區，席位圖會把他們在圖上亮出來。「同一組」的代號視為同一個獎項一起排（例如交接的現任 J 與新任 K）。座位不夠時會自動改成接著坐。略過字（如「不出席」）的列不配座位。</p>
+      </div>
       <div class="box" data-for="all" id="apibox">
         <h2>資料庫連線（Apps Script）</h2>
         <label class="f">Apps Script 網頁應用程式網址<input id="apiurl" name="award-api" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -282,6 +343,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 </section>
 
 <script src="config.js"></script>
+<script src="seatmap.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
@@ -291,10 +353,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const PT=0.3528;
 const LETTERS='ABCDEFGHIJKLMN'.split('');
 const PAPER={A5:[148,210],A4:[210,297],A3:[297,420],'A3+':[329,483],A2:[420,594],A1:[594,841],A0:[841,1189],B5:[182,257],B4:[257,364],B3:[364,515],B2:[515,728],Letter:[216,279],'自訂':null};
-const MODS={badge:{name:'識別證',unit:'張'},seat:{name:'席位貼',unit:'張'},sign:{name:'舉牌',unit:'張'}};
+const MODS={badge:{name:'識別證',unit:'張'},seat:{name:'席位貼',unit:'張'},sign:{name:'舉牌',unit:'張'},map:{name:'席位圖',unit:'席'}};
 const PR={mode:'self',paper:'A4',orient:'auto',customW:210,customH:297,margin:5,gap:3,bleed:3,outline:1};
 const DEF={header:'國際佛光會中華總會\n2026年會員代表大會',sizeMode:'uniform',fixedH:150,width:100,unifyN:0,codeMinPt:48,labelPt:18,headerPt:18,unitPt:18,namePt:20,skip:'不出席',...PR,sort:'seat',awardOrder:LETTERS.join(''),pad:4,
- seat:{...PR,w:90,h:50,pad:3,showLabel:1,showName:2,sort:'seat',margin:8},
+ seat:{...PR,w:90,h:50,pad:3,showLabel:1,showName:2,showLoc:0,sort:'seat',margin:8},
+ hall:SeatMap.normHall(null),
  sign:{...PR,paper:'A3',w:400,h:280,pad:14,group:'award',copies:1,bg:'color',showHeader:1,showSub:1,strip:0,gap:0,codePt:0,namePt:0},
  colors:{A:'#F7C6D9',B:'#FFDF80',C:'#E9D3B5',D:'#BFE0F5',E:'#DACDF3',F:'#CDE8C4',G:'#FFD2AE',H:'#E2E8A2',I:'#B5EADA',J:'#A9CDF2',K:'#C8EFF5',L:'#C7B6EC',M:'#F0C8F2',N:'#F8B9AA'},
  rules:[['A','合唱','合唱分團授證'],['A','','精緻化分會授證'],['B','銅獎','優秀分會銅獎'],['B','銀獎','優秀分會銀獎'],['B','金獎','優秀分會金獎'],['B','佛光獎','優秀分會佛光獎'],['B','','優秀分會獎'],['C','','會務輔導有功獎'],['D','','接引新入會員獎'],['E','','禪淨共修推廣有功獎'],['F','信仰傳承','佛學會考信仰傳承獎'],['F','','佛學會考推廣績優獎'],['G','','資深布教暨慈善弘法'],['H','20年','童軍20年服務貢獻獎'],['H','10年','童軍10年服務貢獻獎'],['H','','童軍服務貢獻獎'],['I','','植樹行動卓越獎'],['J','追聘','追聘督導授證'],['J','','分會會長交接（現任）'],['K','','分會會長交接（新任）'],['L','','督導長交接（現任）'],['M','','督導長交接（新任）'],['N','','督導長聘任']]};
@@ -421,10 +484,11 @@ function seatHTML(c,outline){
   const bandH=+P.showLabel?Math.max(6,H*.2):Math.max(2.5,H*.06);
   const nameTxt=+P.showName===2?[c.unit,c.name].filter(Boolean).join('　'):+P.showName===1?c.name:'';
   const nameH=nameTxt?Math.max(5,H*.19):0;
-  const codeH=H-bandH-nameH-pad*2;
+  const loc=+P.showLoc?SeatMap.loc(c.seat):'',locH=loc?Math.max(5,H*.17):0;
+  const codeH=H-bandH-nameH-locH-pad*2;
   const bf=bandH*.55,nf=nameH*.68;
   const cf=Math.max(3,Math.min(codeH*.95,fit(c.seat,900,codeH*.95,inner,1)));
-  return `<div class="card seat" style="width:${W}mm;height:${H}mm${outline?OUT:''}"><div class="sb" style="height:${bandH.toFixed(2)}mm;background:${esc(col)}">${+P.showLabel?`<div class="fitw" style="font-size:${fit(lb,700,bf,W-4,1).toFixed(2)}mm;max-width:100%">${esc(lb)}</div>`:''}</div><div style="flex:1;display:flex;flex-direction:column;padding:${pad}mm ${pad}mm"><div class="sc" style="font-size:${cf.toFixed(2)}mm">${esc(c.seat)}</div>${nameTxt?`<div class="sn fitw" style="font-size:${fit(nameTxt,500,nf,inner,1).toFixed(2)}mm;height:${nameH.toFixed(2)}mm">${esc(nameTxt)}</div>`:''}</div></div>`;
+  return `<div class="card seat" style="width:${W}mm;height:${H}mm${outline?OUT:''}"><div class="sb" style="height:${bandH.toFixed(2)}mm;background:${esc(col)}">${+P.showLabel?`<div class="fitw" style="font-size:${fit(lb,700,bf,W-4,1).toFixed(2)}mm;max-width:100%">${esc(lb)}</div>`:''}</div><div style="flex:1;display:flex;flex-direction:column;padding:${pad}mm ${pad}mm"><div class="sc" style="font-size:${cf.toFixed(2)}mm">${esc(c.seat)}</div>${loc?`<div class="sn fitw" style="font-size:${fit(loc,900,locH*.75,inner,1).toFixed(2)}mm;height:${locH.toFixed(2)}mm;font-weight:900">${esc(loc)}</div>`:''}${nameTxt?`<div class="sn fitw" style="font-size:${fit(nameTxt,500,nf,inner,1).toFixed(2)}mm;height:${nameH.toFixed(2)}mm">${esc(nameTxt)}</div>`:''}</div></div>`;
 }
 function signHTML(s,outline){
   const P=S.sign,W=Math.max(40,+P.w||400),H=Math.max(30,+P.h||280),pad=Math.max(0,+P.pad||0),inner=W-2*pad;
@@ -487,9 +551,13 @@ function filtered(){
 }
 function setLogoStyle(){$('#lgst').textContent=LOGO?`.card .lg{background-image:url("${LOGO.src}")}`:'';$('#logopv').style.backgroundImage=LOGO?`url("${LOGO.src}")`:'none'}
 function render(){
+  if(+S.seat.showLoc||MOD==='map')ensureMap();
   const {skipped,warn}=buildCards();const M=mod();
   renderSettings();
-  $('#fnw').hidden=MOD!=='badge';
+  const isMap=MOD==='map';
+  $('#fnw').hidden=MOD!=='badge';$('#faw').hidden=isMap;$('#zw').hidden=isMap;$('#desk').hidden=isMap;$('#mapsec').hidden=!isMap;
+  $('#mapadminw').hidden=!isMap||!API();$('#dl3').hidden=!isMap;$('#mapdraft').hidden=!(isMap&&DRAFT);
+  if(isMap){$$('.mod').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mod===MOD));renderMap(skipped);return}
   $$('.mod').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mod===MOD));
   $('#zoom').value=ZOOM[MOD];
   const st=$('#stats');
@@ -517,7 +585,7 @@ function render(){
   $('#proofs').style.zoom=ZOOM[MOD]/100;shrink($('#proofs'));
   $('#morewrap').innerHTML=list.length>SHOWN?`<button class="btn more" id="more">再顯示 ${Math.min(120,list.length-SHOWN)} 張（共 ${list.length} 張）</button>`:'';
   $('#more')?.addEventListener('click',()=>{SHOWN+=120;render()});
-  $('#dl').disabled=$('#dl2').disabled=!list.length;$('#dl').textContent=`開啟${noun}列印頁（${list.length} 張）`;
+  $('#dl').disabled=$('#dl2').disabled=!list.length;$('#dl').textContent=`開啟${noun}列印頁（${list.length} 張）`;$('#dl2').textContent='下載列印檔';
   const um=[...new Set(CARDS.flatMap(c=>c.codes).filter(x=>!labelFor(x).ok).map(x=>x.replace(/-\d+$/,'')))];
   const w=MOD==='badge'?[...warn]:[];
   if(MOD==='badge'&&S.sizeMode==='fixed'){const G=M.G,sm=CARDS.filter(c=>G.H(c.codes.length)>G.Hc(1)).length;if(sm)w.push(`有 ${sm} 張證在 ${G.Hc(1)} mm 高度內放不下 ${S.codeMinPt}pt 的受獎編號，字會自動縮小；要維持 ${S.codeMinPt}pt，高度請設 ${G.H(G.maxN)} mm 以上`)}
@@ -542,11 +610,12 @@ function prBox(m){
 ['badge','seat','sign'].forEach(m=>{$('#pr-'+m).innerHTML=prBox(m)});
 function renderSettings(){
   $$('[data-for]').forEach(b=>{b.hidden=!(b.dataset.for==='all'||b.dataset.for===MOD)});
-  $('#setfor').textContent=`目前顯示「${MODS[MOD].name}」的設定與共用設定，切換上方的項目可以設定其他兩種。`;
+  $('#setfor').textContent=`目前顯示「${MODS[MOD].name}」的設定與共用設定，切換上方的項目可以設定其他項目。`;
   ['badge','seat','sign'].forEach(m=>$$(`#pr-${m} .cwh`).forEach(e=>e.hidden=PM(m).paper!=='自訂'));
   const ls=[...new Set([...LETTERS,...CARDS.flatMap(c=>c.codes.map(x=>x[0]))])].sort();
   if(!$('#colors').contains(document.activeElement))$('#colors').innerHTML=ls.map(l=>`<label class="swi"><input type="color" data-l="${l}" value="${esc(S.colors[l]||'#e5e5e5')}"><b>${l}</b><span>${esc(letterName(l))}</span></label>`).join('');
   renderChips(ls);
+  if(MOD==='map')renderHall();
   ['seat','sign'].forEach(m=>{
     if(!CARDS.length&&m!=='sign'){$('#li-'+m).textContent='';return}
     const M=mod(m),pk=M.P.mode==='self'?pack(M.list,M):null;
@@ -572,7 +641,7 @@ function renderRules(){
 }
 const FIELDS=['header','sizeMode','fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','skip','sort','pad'];
 const NUM=new Set(['fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','pad']);
-const TXT=new Set(['mode','paper','orient','sort','group','bg']);
+const TXT=new Set(['mode','paper','orient','sort','group','bg','stage','groups']);
 function fillForm(){FIELDS.forEach(f=>{$('#s-'+f).value=S[f]});$$('[data-m]').forEach(e=>{e.value=PM(e.dataset.m)[e.dataset.f]});renderRules();setLogoStyle()}
 FIELDS.forEach(f=>$('#s-'+f).addEventListener('input',e=>{let v=e.target.value;if(NUM.has(f))v=+v||0;if(f==='codeMinPt')v=Math.max(v,24);S[f]=v;dirty();render()}));
 $('#p-set').addEventListener('input',e=>{const d=e.target.dataset;if(!d.m||!d.f)return;const v=e.target.value;PM(d.m)[d.f]=TXT.has(d.f)?v:(+v||0);dirty();render()});
@@ -620,7 +689,7 @@ async function saveSettings(){
 }
 $('#save').onclick=saveSettings;
 $('#reset').onclick=()=>{if($('#reset').dataset.ok){S=JSON.parse(JSON.stringify(DEF));fillForm();render();dirty();$('#reset').textContent='還原預設';delete $('#reset').dataset.ok}else{$('#reset').dataset.ok=1;$('#reset').textContent='確定還原？再按一次'}};
-function applyJSON(j){try{const o=JSON.parse(j),d=JSON.parse(JSON.stringify(DEF));S={...d,...o,colors:{...d.colors,...(o.colors||{})},seat:{...d.seat,...(o.seat||{})},sign:{...d.sign,...(o.sign||{})}};}catch(e){}}
+function applyJSON(j){try{const o=JSON.parse(j),d=JSON.parse(JSON.stringify(DEF));S={...d,...o,colors:{...d.colors,...(o.colors||{})},seat:{...d.seat,...(o.seat||{})},sign:{...d.sign,...(o.sign||{})},hall:SeatMap.normHall(o.hall)};}catch(e){}}
 function applyLogo(o){LOGO=o&&okSrc(o.src)?{src:o.src,ratio:+o.ratio||1}:null}
 
 /* ---------- file ---------- */
@@ -691,8 +760,9 @@ function makePrint(){
   const fn=`${M.title}_${M.P.mode==='shop'?'印刷廠':'自行列印_'+M.P.paper.replace('+','plus')}_${d.getFullYear()}${pz(d.getMonth()+1)}${pz(d.getDate())}-${pz(d.getHours())}${pz(d.getMinutes())}.html`;
   return {url:URL.createObjectURL(new Blob([html],{type:'text/html'})),fn};
 }
-$('#dl').onclick=()=>{const p=makePrint();if(!p)return;const w=window.open(p.url,'_blank');$('#dlnote').textContent=w?'已在新分頁開啟，按「列印／存成 PDF」。':'瀏覽器擋住了新分頁，請允許彈出視窗，或改按「下載列印檔」。'};
-$('#dl2').onclick=()=>{const p=makePrint();if(!p)return;const a=document.createElement('a');a.href=p.url;a.download=p.fn;document.body.appendChild(a);a.click();a.remove();$('#dlnote').textContent='已下載，用 Chrome 或 Edge 開啟後按「列印／存成 PDF」。'};
+$('#dl').onclick=()=>{if(MOD==='map')return mapPrint('all',false);const p=makePrint();if(!p)return;const w=window.open(p.url,'_blank');$('#dlnote').textContent=w?'已在新分頁開啟，按「列印／存成 PDF」。':'瀏覽器擋住了新分頁，請允許彈出視窗，或改按「下載列印檔」。'};
+$('#dl3').onclick=()=>mapPrint('one',false);
+$('#dl2').onclick=()=>{if(MOD==='map')return mapCSV();const p=makePrint();if(!p)return;const a=document.createElement('a');a.href=p.url;a.download=p.fn;document.body.appendChild(a);a.click();a.remove();$('#dlnote').textContent='已下載，用 Chrome 或 Edge 開啟後按「列印／存成 PDF」。'};
 
 /* ---------- Apps Script ---------- */
 const SS=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v)}catch(e){return null}};
@@ -722,7 +792,7 @@ async function loadRemoteData(key){
   const my=++REQ;SRCMSG='讀取中…';showSrc();
   try{const r=await api({action:'data',key});
     if(my!==REQ)return;
-    if(r.ok){const p=parseAOA(r.rows);DATA={file:r.file||'Google 試算表',time:fmtTime(r.at),src:'sheet',...p};LS('award-view',key);SRCMSG='';SHOWN=60;render()}
+    if(r.ok){const p=parseAOA(r.rows);DATA={file:r.file||'Google 試算表',time:fmtTime(r.at),src:'sheet',...p};LS('award-view',key);SRCMSG='';SHOWN=60;render();loadMoves(key)}
     else{if(r.error==='view_denied'){LS('award-view',null);SRCMSG='查看密碼不對，請再輸入一次'}else SRCMSG=r.error.includes('找不到標題列')?'試算表的總表還是空的，請先拖入 .xlsx 同步':'讀取失敗：'+r.error;showSrc()}
   }catch(e){if(my!==REQ)return;SRCMSG=String(e.message||e).includes('標題列')?'試算表的總表還是空的，請先拖入 .xlsx 並同步':'連不到 Apps Script：'+e.message;showSrc()}
 }
@@ -751,11 +821,108 @@ $('#apitest').onclick=async()=>{
   try{const r=await apiGet({action:'ping'});n.textContent=r.ok?(r.configured?'連線成功':'連線成功，但 Apps Script 還沒設定兩個密碼'):'連線失敗';if(r.ok){loadRemoteSettings();showSrc()}}catch(e){n.textContent='連不到：'+e.message}
 };
 
+/* ---------- 席位圖模組 ---------- */
+let MOVES={},MOVEREV=0,MOVEAT='',UNSAVED=false,DRAFT=null,MAPROWS=null,MAPSIG='',MAPFIRST=true;
+const DKEY='seat-moves-draft';
+function ensureMap(){
+  if(!DATA)return null;
+  const sig=JSON.stringify([S.hall,S.skip,S.rules]);
+  if(DATA.rows!==MAPROWS||sig!==MAPSIG){
+    MAPROWS=DATA.rows;MAPSIG=sig;
+    SeatMap.update({rows:kept().map(r=>({code:r.code,seat:r.seat,unit:r.unit,name:r.name})),labelOf:c=>labelFor(c).text,hall:S.hall,moves:MOVES,firstBatch:MAPFIRST});
+    MAPFIRST=false;
+  }
+  return SeatMap.info();
+}
+const mapStatus=()=>UNSAVED?'有調整尚未儲存（已暫存在這台電腦）':MOVEAT?`試算表版本 ${fmtTime(MOVEAT)}`:(API()?'尚無已儲存的調整':'未連線資料庫，調整只存在這台電腦');
+function setUnsaved(on){UNSAVED=on;LS(DKEY,on?JSON.stringify({rev:MOVEREV,moves:MOVES}):null);SeatMap.setStatus(mapStatus())}
+function renderMap(skipped){
+  showSrc();
+  $('#mapempty').hidden=!!DATA;$('#smroot').hidden=!DATA;
+  const st=$('#stats'),wb=$('#warnbox');
+  if(!DATA){st.innerHTML='';wb.hidden=true;$('#dl').disabled=$('#dl2').disabled=$('#dl3').disabled=true;return}
+  const I=ensureMap();
+  SeatMap.setQuery($('#q').value.trim());SeatMap.render();
+  const away=CARDS.reduce((n,c)=>n+c.codes.length-1,0);
+  st.innerHTML=[[I.people+' 席','席位（一人多獎只坐一位）'],[`${I.capacity} 席・空 ${Math.max(0,I.capacity-I.people)}`,'會場可用座位'],[I.batches+' 梯','梯次'],[away+' 人次','坐在他獎席位（要到別處叫人）'],[I.moved+' 席'+(UNSAVED?'・未儲存':''),'已手動調整'],[skipped+' 筆','已略過不配座（'+S.skip+'）']].map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  const w=[];
+  if(!I.fit)w.push(`座位不足：需要 ${I.people} 席，會場只有 ${I.capacity} 席。請到後台「會場區塊」增加排數或區塊，或減少保留座`);
+  else if(+S.hall.newRow&&!I.newRow)w.push('每個獎項換排會坐不下，已自動改成接著坐');
+  if(I.lost)w.push(`有 ${I.lost} 筆手動調整套不上（席位已不存在、位置超出會場或和別的調整衝突），已略過；確認後重新調整並儲存`);
+  const um=[...new Set(CARDS.flatMap(c=>c.codes).filter(x=>!labelFor(x).ok).map(x=>x.replace(/-\d+$/,'')))];
+  if(um.length)w.push(`這些梯沒有對應的獎項名稱，請到後台補：${um.join('、')}`);
+  if(DRAFT)w.push(`這台電腦有 ${Object.keys(DRAFT.moves||{}).length} 筆上次未儲存的調整（別人之後儲存過），可按「載入未儲存調整」合併`);
+  wb.hidden=!w.length;wb.innerHTML=w.length?`<div class="warn"><b>請檢查 ${w.length} 項</b><ul class="w">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+  $('#dl').disabled=$('#dl2').disabled=!I.fit;$('#dl3').disabled=!I.fit||!SeatMap.hasSel();
+  $('#dl').textContent=`開啟席位圖列印頁（全部 ${I.batches} 梯）`;$('#dl2').textContent='下載梯次席位表 CSV';
+  $('#dl3').textContent=SeatMap.hasSel()?`只印 ${SeatMap.selLabel()}`:'只印目前梯次';
+}
+function renderHall(){
+  const h=S.hall,box=$('#hallBlocks'),rb=$('#hallRes');
+  if(!box.contains(document.activeElement))box.innerHTML=h.blocks.map((b,i)=>`<tr><td>${i+1}</td><td><input data-hb="${i}" data-k="name" value="${esc(b.name)}"></td><td><input type="number" min="1" max="60" data-hb="${i}" data-k="rows" value="${b.rows}"></td><td><input type="number" min="1" max="60" data-hb="${i}" data-k="cols" value="${b.cols}"></td><td><input type="number" min="0" max="200" data-hb="${i}" data-k="x" value="${b.x}"></td><td><input type="number" min="0" max="200" data-hb="${i}" data-k="y" value="${b.y}"></td><td><input data-hb="${i}" data-k="table" value="${esc(b.table)}" placeholder="（無）"></td><td><button class="x" data-bu="${i}" aria-label="上移">↑</button><button class="x" data-bd="${i}" aria-label="下移">↓</button><button class="x" data-bx="${i}" aria-label="刪除">×</button></td></tr>`).join('');
+  if(!rb.contains(document.activeElement))rb.innerHTML=h.reserved.map((v,i)=>`<tr><td><select data-hr="${i}" data-k="b">${h.blocks.map((b,j)=>`<option value="${j}"${j===v.b?' selected':''}>${esc(b.name)}</option>`).join('')}</select></td><td><input type="number" min="1" data-hr="${i}" data-k="row" value="${v.row}"></td><td><input type="number" min="1" data-hr="${i}" data-k="from" value="${v.from}"></td><td><input type="number" min="1" data-hr="${i}" data-k="to" value="${v.to}"></td><td><input data-hr="${i}" data-k="label" value="${esc(v.label)}"></td><td><button class="x" data-rx="${i}" aria-label="刪除">×</button></td></tr>`).join('');
+  const I=DATA?ensureMap():null,cap=h.blocks.reduce((n,b)=>n+b.rows*b.cols,0)-h.reserved.reduce((n,v)=>n+Math.max(0,v.to-v.from+1),0);
+  $('#hallnote').textContent=`可配座位 ${cap} 席`+(I?`，總表需要 ${I.people} 席${I.fit?`，剩 ${cap-I.people} 席`:'，不夠！'}`:'');
+}
+function hallChanged(){S.hall=SeatMap.normHall(S.hall);dirty();render()}
+$('#hallBlocks').addEventListener('input',e=>{const d=e.target.dataset;if(d.hb==null)return;const b=S.hall.blocks[+d.hb];b[d.k]=d.k==='name'||d.k==='table'?e.target.value:(+e.target.value||0);hallChanged()});
+$('#hallBlocks').addEventListener('change',()=>{$('#hallBlocks').innerHTML='';renderHall()});
+$('#hallBlocks').addEventListener('click',e=>{const d=e.target.dataset,bl=S.hall.blocks,rs=S.hall.reserved;
+  const swap=(i,j)=>{if(j<0||j>=bl.length)return;[bl[i],bl[j]]=[bl[j],bl[i]];rs.forEach(v=>{if(v.b===i)v.b=j;else if(v.b===j)v.b=i})};
+  if(d.bu!=null)swap(+d.bu,+d.bu-1);else if(d.bd!=null)swap(+d.bd,+d.bd+1);
+  else if(d.bx!=null){if(bl.length<=1)return;const i=+d.bx;bl.splice(i,1);S.hall.reserved=rs.filter(v=>v.b!==i).map(v=>({...v,b:v.b>i?v.b-1:v.b}))}else return;
+  $('#hallBlocks').innerHTML='';$('#hallRes').innerHTML='';hallChanged()});
+$('#addBlock').onclick=()=>{const bl=S.hall.blocks,y=Math.max(...bl.map(b=>b.y+b.rows))+2;bl.push({name:'新區塊',rows:6,cols:15,x:0,y,table:''});$('#hallBlocks').innerHTML='';hallChanged()};
+$('#hallRes').addEventListener('input',e=>{const d=e.target.dataset;if(d.hr==null)return;const v=S.hall.reserved[+d.hr];v[d.k]=d.k==='label'?e.target.value:(+e.target.value||0);hallChanged()});
+$('#hallRes').addEventListener('change',()=>{$('#hallRes').innerHTML='';renderHall()});
+$('#hallRes').addEventListener('click',e=>{const d=e.target.dataset;if(d.rx==null)return;S.hall.reserved.splice(+d.rx,1);$('#hallRes').innerHTML='';hallChanged()});
+$('#addRes').onclick=()=>{S.hall.reserved.push({b:0,row:1,from:1,to:1,label:'保留'});$('#hallRes').innerHTML='';hallChanged()};
+async function loadMoves(key){
+  if(!API()||!key)return;
+  try{const r=await api({action:'seatMoves',key});if(!r.ok)return;
+    let remote={};try{remote=JSON.parse(r.moves||'{}')}catch(e){}
+    MOVEREV=+r.rev||0;MOVEAT=r.at||'';
+    let d=null;try{d=JSON.parse(LS(DKEY)||'null')}catch(e){}
+    if(d&&d.rev===MOVEREV&&Object.keys(d.moves||{}).length){MOVES=d.moves;UNSAVED=true;DRAFT=null}
+    else{MOVES=remote;UNSAVED=false;DRAFT=d&&Object.keys(d.moves||{}).length&&JSON.stringify(d.moves)!==JSON.stringify(remote)?d:null}
+    SeatMap.setMoves(MOVES);SeatMap.setStatus(mapStatus());render();
+  }catch(e){SeatMap.setStatus('讀取席位調整失敗：'+e.message)}
+}
+async function saveMoves(m){
+  MOVES=m;
+  if(!API()){setUnsaved(true);SeatMap.setStatus('未連線資料庫，調整只存在這台電腦');return}
+  const pw=$('#mapadmin').value.trim()||$('#adminpw').value.trim()||SS('award-admin')||'';
+  if(!pw){SeatMap.setStatus('請在上方「管理密碼」輸入後再按儲存');$('#mapadmin').focus();return}
+  SeatMap.setStatus('儲存中…');
+  try{const r=await api({action:'saveSeatMoves',admin:pw,moves:JSON.stringify(m),rev:MOVEREV});
+    if(r.ok){SS('award-admin',pw);MOVEREV=+r.rev;MOVEAT=r.at;setUnsaved(false);SeatMap.setStatus(`已儲存到試算表（${r.n} 席調整），其他人按「重新讀取」就會看到`);render()}
+    else if(r.error==='conflict'){DRAFT={rev:MOVEREV,moves:m};try{MOVES=JSON.parse(r.moves||'{}')}catch(e){MOVES={}}MOVEREV=+r.rev;MOVEAT=r.at;UNSAVED=false;LS(DKEY,JSON.stringify(DRAFT));SeatMap.setMoves(MOVES);SeatMap.setStatus('別人在你之前先儲存了，已載入最新版；你的調整還在，按上方「載入未儲存調整」合併後再儲存');render()}
+    else SeatMap.setStatus(r.error==='admin_denied'?'管理密碼不對':'儲存失敗：'+r.error);
+  }catch(e){SeatMap.setStatus('連不到 Apps Script：'+e.message)}
+}
+function mapPrint(which,dl){
+  const I=ensureMap();if(!I||!I.fit)return;
+  const html=SeatMap.printHTML(S.header.split('\n').map(x=>x.trim()).filter(Boolean).join(' '),which);
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html'})),w=window.open(url,'_blank');
+  $('#dlnote').textContent=w?'已在新分頁開啟，按「列印／存成 PDF」（A4 橫向，一梯一頁）。':'瀏覽器擋住了新分頁，請允許彈出視窗。';
+}
+function mapCSV(){
+  if(!ensureMap())return;const d=new Date(),pz=n=>String(n).padStart(2,'0');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SeatMap.csv()],{type:'text/csv'}));a.download=`梯次席位表_${d.getFullYear()}${pz(d.getMonth()+1)}${pz(d.getDate())}-${pz(d.getHours())}${pz(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();a.remove();
+  $('#dlnote').textContent='已下載，用 Excel 開啟即可。';
+}
+SeatMap.init({root:$('#smroot'),tip:$('#tip'),colors:()=>S.colors,statusText:mapStatus,onSave:saveMoves,
+  onChange:m=>{MOVES=m;setUnsaved(true);if(MOD==='map')render()}});
+SeatMap.root=$('#smroot');
+$('#smroot').addEventListener('change',e=>{if(e.target.dataset.a==='sel'&&MOD==='map')render()});
+$('#smroot').addEventListener('click',e=>{if(e.target.closest('[data-a="prev"],[data-a="next"],[data-a="all"]')&&MOD==='map')setTimeout(render)});
+
 /* ---------- tabs & misc ---------- */
 const tab=(on)=>{$('#t-prev').setAttribute('aria-selected',on==='prev');$('#t-set').setAttribute('aria-selected',on==='set');$('#p-prev').hidden=on!=='prev';$('#p-set').hidden=on!=='set'};
 $('#t-prev').onclick=()=>tab('prev');$('#t-set').onclick=()=>tab('set');
 $('#mods').addEventListener('click',e=>{const b=e.target.closest('.mod');if(!b)return;MOD=b.dataset.mod;SHOWN=60;$('#fa').value='';$('#fn').value='';LS('badge-mod',MOD);render()});
 ['q','fa','fn'].forEach(id=>$('#'+id).addEventListener('input',()=>{SHOWN=60;render()}));
+$('#mapdraft').onclick=()=>{if(!DRAFT)return;MOVES={...MOVES,...(DRAFT.moves||{})};DRAFT=null;SeatMap.setMoves(MOVES);setUnsaved(true);SeatMap.setStatus('已套用這台電腦上次的調整（有衝突的位置會略過），確認後按「儲存到試算表」');render()};
 $('#zoom').addEventListener('input',e=>{ZOOM[MOD]=+e.target.value;$('#proofs').style.zoom=e.target.value/100});
 
 /* ---------- boot ---------- */
@@ -763,6 +930,7 @@ const ls=LS('badge-settings');if(ls)applyJSON(ls);
 const lg=LS('badge-logo');if(lg){try{applyLogo(JSON.parse(lg))}catch(e){}}
 const lm=LS('badge-mod');if(MODS[lm])MOD=lm;
 $('#q').value='';$('#fa').value='';$('#fn').value='';
+if(!API()){try{const d=JSON.parse(LS(DKEY)||'null');if(d&&d.moves){MOVES=d.moves;UNSAVED=!!Object.keys(MOVES).length}}catch(e){}}
 fillForm();render();
 document.fonts&&document.fonts.ready.then(render);
 loadRemoteSettings().then(()=>{const k=LS('award-view');if(k)loadRemoteData(k);else showSrc()});
