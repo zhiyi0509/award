@@ -629,6 +629,7 @@ function loadFile(f){
     const d=new Date(),pz=n=>String(n).padStart(2,'0');
     const raw=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''}).map(r=>r.map(v=>String(v??'')));
     while(raw.length&&!raw[raw.length-1].some(Boolean))raw.pop();
+    REQ++;SRCMSG='';
     DATA={file:f.name,time:`${d.getMonth()+1}/${d.getDate()} ${pz(d.getHours())}:${pz(d.getMinutes())} 載入`,src:'xlsx',raw,...p};
     SHOWN=60;render();
   }catch(e){$('#fileinfo').textContent='無法讀取：'+e.message}};
@@ -694,13 +695,13 @@ const API=()=>String(window.AWARD_API||LS('award-api')||'').trim();
 async function api(body){const r=await fetch(API(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});return r.json()}
 async function apiGet(q){const r=await fetch(API()+'?'+new URLSearchParams(q));return r.json()}
 const fmtTime=t=>{if(!t)return '';const d=new Date(t);if(isNaN(d))return t;const pz=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pz(d.getHours())}:${pz(d.getMinutes())}`};
-let SRCMSG='';
+let SRCMSG='',REQ=0; // REQ: newer action wins; stale sheet reads are dropped
 function showSrc(){
   const has=!!API(),info=$('#srcinfo');
   $('#syncrow').hidden=!(DATA&&DATA.src==='xlsx'&&has);
   $('#srcbtns').hidden=!has||!LS('award-view');
   $('#unlock').hidden=!has||!!(DATA&&DATA.src==='sheet');
-  if(DATA)info.innerHTML=`<b>${DATA.src==='sheet'?'總表：Google 試算表':'總表：'+esc(DATA.file)}</b>${DATA.src==='sheet'?(DATA.time?'最後同步 '+esc(DATA.time):''):esc(DATA.time)+'（只在這台電腦）'}`;
+  if(DATA)info.innerHTML=`<b>${DATA.src==='sheet'?'總表：Google 試算表':'總表：'+esc(DATA.file)}</b>${DATA.src==='sheet'?(DATA.time?'最後同步 '+esc(DATA.time):'')+(DATA.file?'（'+esc(DATA.file)+'）':''):esc(DATA.time)+'（只在這台電腦，尚未同步）'}${SRCMSG?`<br><span class="warn">${esc(SRCMSG)}</span>`:''}`;
   else info.innerHTML=has?`<b>總表在 Google 試算表</b>${esc(SRCMSG||'輸入查看密碼即可讀取')}`:`<b>尚未連線資料庫</b>請到後台「資料庫連線」填 Apps Script 網址，或直接拖入 .xlsx`;
 }
 async function loadRemoteSettings(){
@@ -713,11 +714,12 @@ async function loadRemoteSettings(){
 }
 async function loadRemoteData(key){
   if(!API()||!key)return;
-  SRCMSG='讀取中…';showSrc();
+  const my=++REQ;SRCMSG='讀取中…';showSrc();
   try{const r=await api({action:'data',key});
+    if(my!==REQ)return;
     if(r.ok){const p=parseAOA(r.rows);DATA={file:r.file||'Google 試算表',time:fmtTime(r.at),src:'sheet',...p};LS('award-view',key);SRCMSG='';SHOWN=60;render()}
     else{if(r.error==='view_denied'){LS('award-view',null);SRCMSG='查看密碼不對，請再輸入一次'}else SRCMSG=r.error.includes('找不到標題列')?'試算表的總表還是空的，請先拖入 .xlsx 同步':'讀取失敗：'+r.error;showSrc()}
-  }catch(e){SRCMSG=String(e.message||e).includes('標題列')?'試算表的總表還是空的，請先拖入 .xlsx 並同步':'連不到 Apps Script：'+e.message;showSrc()}
+  }catch(e){if(my!==REQ)return;SRCMSG=String(e.message||e).includes('標題列')?'試算表的總表還是空的，請先拖入 .xlsx 並同步':'連不到 Apps Script：'+e.message;showSrc()}
 }
 $('#unlock').addEventListener('submit',e=>{e.preventDefault();const k=$('#viewpw').value.trim();if(k)loadRemoteData(k)});
 $('#reload').onclick=()=>{const k=LS('award-view');if(k)loadRemoteData(k)};
@@ -729,7 +731,9 @@ $('#sync').onclick=async()=>{
   delete $('#sync').dataset.ok;$('#sync').textContent='同步中…';
   try{const r=await api({action:'saveData',admin:pw,rows:DATA.raw,file:DATA.file});
     $('#sync').textContent='把這份 .xlsx 同步到試算表';
-    if(r.ok){SS('award-admin',pw);n.textContent=`已同步 ${r.rows} 列`;const k=LS('award-view')||pw;loadRemoteData(k)}
+    if(r.ok){SS('award-admin',pw);REQ++;n.textContent=`已同步 ${r.rows} 列，畫面已是最新資料`;
+      DATA={...DATA,src:'sheet',time:fmtTime(new Date().toISOString())};delete DATA.raw;
+      SRCMSG='';render()}
     else n.textContent=r.error==='admin_denied'?'管理密碼不對':'同步失敗：'+r.error;
   }catch(e){$('#sync').textContent='把這份 .xlsx 同步到試算表';n.textContent='連不到 Apps Script：'+e.message}
 };
