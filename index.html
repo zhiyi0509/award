@@ -125,7 +125,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 <header class="band">
   <div>
     <h1>典禮受獎識別證-席位貼-舉牌套印</h1>
-    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/12-B）</span></p>
+    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/12-C）</span></p>
     <div class="mods" id="mods" role="group" aria-label="製作項目">
       <button class="mod" data-mod="badge" aria-pressed="true">識別證</button>
       <button class="mod" data-mod="seat" aria-pressed="false">席位貼</button>
@@ -315,15 +315,19 @@ function parseAOA(aoa){
   const hd=aoa[h].map(v=>String(v??'').trim()),ix=n=>hd.indexOf(n);
   const c={tier:ix('梯次'),seat:ix('席位'),code:ix('受獎編號'),unit:ix('名稱'),name:ix('受獎人'),no:ix('序')};
   if(c.unit<0)c.unit=hd.findIndex(x=>/名稱|督導區|單位/.test(x));
-  const tiers={},rows=[];let lastUnit='',lastKey='';
+  const tiers={},rows=[],inferred=[];let lastUnit='',lastKey='',lastCode='';
   for(let i=h+1;i<aoa.length;i++){
-    const r=[...(aoa[i]||[])],code=String(r[c.code]??'').trim();if(!CODE.test(code))continue;
+    const r=[...(aoa[i]||[])];let code=String(r[c.code]??'').trim();
+    // a merged 受獎編號 cell leaves the rows under it blank: continue the number from the row above
+    if(!code&&lastCode&&String(r[c.name]??'').trim()){const m=lastCode.match(CODE);code=`${m[1]}-${m[2]}-${+m[3]+1}`;inferred.push(code);if(String(r[c.seat]??'').trim()===lastCode)r[c.seat]=''}
+    if(!CODE.test(code)){if(String(r[c.name]??'').trim()==='')lastCode='';continue}
+    lastCode=code;
     const key=code.replace(/-\d+$/,''),u=String(r[c.unit]??'').trim();
     if(!u&&c.no>=0&&String(r[c.no]??'').trim()===''&&key===lastKey)r[c.unit]=lastUnit;else lastUnit=u;lastKey=key;
     const t=String(r[c.tier]??'').trim();if(t&&!tiers[key])tiers[key]=t;
     rows.push({code,seat:String(r[c.seat]??'').trim()||code,unit:String(r[c.unit]??'').replace(/\s*\n\s*/g,'').trim(),name:String(r[c.name]??'').replace(/\s+/g,'').trim(),all:r.map(v=>String(v??'')).join('|')});
   }
-  return {rows,tiers};
+  return {rows,tiers,inferred};
 }
 function labelFor(code){
   const L=code[0],key=code.replace(/-\d+$/,''),t=(DATA?.tiers[key]||'');
@@ -518,6 +522,7 @@ function render(){
   const w=MOD==='badge'?[...warn]:[];
   if(MOD==='badge'&&S.sizeMode==='fixed'){const G=M.G,sm=CARDS.filter(c=>G.H(c.codes.length)>G.Hc(1)).length;if(sm)w.push(`有 ${sm} 張證在 ${G.Hc(1)} mm 高度內放不下 ${S.codeMinPt}pt 的受獎編號，字會自動縮小；要維持 ${S.codeMinPt}pt，高度請設 ${G.H(G.maxN)} mm 以上`)}
   if(um.length)w.unshift(`這些梯沒有對應的獎項名稱，請到後台補：${um.join('、')}`);
+  if(DATA?.inferred?.length)w.unshift(`有 ${DATA.inferred.length} 列有受獎人但受獎編號是空白（多半是合併儲存格），已依上一列自動補上編號：${DATA.inferred.join('、')}。請核對；最好在 Excel 取消合併、每列填上自己的編號`);
   if(M.P.mode==='self'&&!pk)w.unshift(fitHint(M));
   else if(M.P.mode==='self'&&pk.over)w.unshift(`有 ${pk.over} 張${noun}比 ${M.P.paper}${pk.pw>pk.ph?'橫向':'直向'}高，已另外排在${pk.pw>pk.ph?'直向':'橫向'}的紙上，放在列印檔最後`);
   const wb=$('#warnbox');wb.hidden=!w.length;wb.innerHTML=w.length?`<div class="warn"><b>請檢查 ${w.length} 項</b><ul class="w">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
