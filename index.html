@@ -125,7 +125,7 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 <header class="band">
   <div>
     <h1>典禮受獎識別證-席位貼-舉牌套印</h1>
-    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/12-C）</span></p>
+    <p class="sub">把最新的拉班總表拖進來，就能套印識別證、席位貼和舉牌，下載列印檔即可印。<span class="note">（版本 12/22-A）</span></p>
     <div class="mods" id="mods" role="group" aria-label="製作項目">
       <button class="mod" data-mod="badge" aria-pressed="true">識別證</button>
       <button class="mod" data-mod="seat" aria-pressed="false">席位貼</button>
@@ -231,8 +231,9 @@ ul.w{margin:6px 0 0;padding-left:20px;max-height:160px;overflow:auto}
 
       <div class="box" data-for="sign">
         <h2>舉牌內容</h2>
-        <p class="note" style="margin-top:0">每一條「獎項顯示名稱」做一張：第一行是大大的代號，第二行是顯示名稱（代號和名稱都相同的只做一張）。字級填 0 會自動放到最大；自己填的字級若放不下，會自動縮小到放得下。不需要先拖入總表；名稱太長會自動換行並縮小到放得下。</p>
+        <p class="note" style="margin-top:0">「每一梯次一張」：依總表裡的梯次各做一張，第一行是梯次（例：A-1、A-2），第二行是獎項顯示名稱，需要先讀取總表；整梯都略過（不出席）的不做。「每個獎項一張」：每一條「獎項顯示名稱」做一張，第一行只有代號（例：A），不需要總表。字級填 0 會自動放到最大；放不下時會自動縮小。</p>
         <div class="grid2">
+          <label class="f">製作方式<select data-m="sign" data-f="per"><option value="tier">每一梯次一張（A-1、A-2…）</option><option value="award">每個獎項一張（A、B…）</option></select></label>
           <label class="f">寬度 mm<input data-m="sign" data-f="w" type="number" min="50" max="1200"></label>
           <label class="f">高度 mm<input data-m="sign" data-f="h" type="number" min="50" max="1200"></label>
           <label class="f">白邊 mm<input data-m="sign" data-f="pad" type="number" min="0" max="60"></label>
@@ -295,7 +296,7 @@ const MODS={badge:{name:'識別證',unit:'張'},seat:{name:'席位貼',unit:'張
 const PR={mode:'self',paper:'A4',orient:'auto',customW:210,customH:297,margin:5,gap:3,bleed:3,outline:1};
 const DEF={header:'國際佛光會中華總會\n2026年會員代表大會',sizeMode:'uniform',fixedH:150,width:100,unifyN:0,codeMinPt:48,labelPt:18,headerPt:18,unitPt:18,namePt:20,skip:'不出席',...PR,sort:'seat',awardOrder:LETTERS.join(''),pad:4,
  seat:{...PR,w:90,h:50,pad:3,showLabel:1,showName:2,sort:'seat',margin:8},
- sign:{...PR,paper:'A3',w:400,h:280,pad:14,group:'award',copies:1,bg:'color',showHeader:1,showSub:1,strip:0,gap:0,codePt:0,namePt:0},
+ sign:{...PR,paper:'A3',w:400,h:280,pad:14,per:'tier',group:'award',copies:1,bg:'color',showHeader:1,showSub:1,strip:0,gap:0,codePt:0,namePt:0},
  colors:{A:'#F7C6D9',B:'#FFDF80',C:'#E9D3B5',D:'#BFE0F5',E:'#DACDF3',F:'#CDE8C4',G:'#FFD2AE',H:'#E2E8A2',I:'#B5EADA',J:'#A9CDF2',K:'#C8EFF5',L:'#C7B6EC',M:'#F0C8F2',N:'#F8B9AA'},
  rules:[['A','合唱','合唱分團授證'],['A','','精緻化分會授證'],['B','銅獎','優秀分會銅獎'],['B','銀獎','優秀分會銀獎'],['B','金獎','優秀分會金獎'],['B','佛光獎','優秀分會佛光獎'],['B','','優秀分會獎'],['C','','會務輔導有功獎'],['D','','接引新入會員獎'],['E','','禪淨共修推廣有功獎'],['F','信仰傳承','佛學會考信仰傳承獎'],['F','','佛學會考推廣績優獎'],['G','','資深布教暨慈善弘法'],['H','20年','童軍20年服務貢獻獎'],['H','10年','童軍10年服務貢獻獎'],['H','','童軍服務貢獻獎'],['I','','植樹行動卓越獎'],['J','追聘','追聘督導授證'],['J','','分會會長交接（現任）'],['K','','分會會長交接（新任）'],['L','','督導長交接（現任）'],['M','','督導長交接（新任）'],['N','','督導長聘任']]};
 let S=JSON.parse(JSON.stringify(DEF));
@@ -362,8 +363,11 @@ function buildCards(){
 }
 
 function buildSigns(){
-  const seen=new Set();
-  const base=S.rules.filter(r=>r[0]&&r[2]).filter(r=>{const k=r[0]+'|'+r[2];if(seen.has(k))return false;seen.add(k);return true}).map(r=>({letter:r[0],label:r[2]}));
+  let base;
+  if(S.sign.per==='award'){
+    const seen=new Set();
+    base=S.rules.filter(r=>r[0]&&r[2]).filter(r=>{const k=r[0]+'|'+r[2];if(seen.has(k))return false;seen.add(k);return true}).map(r=>({letter:r[0],code:r[0],label:r[2]}));
+  }else base=[...new Set(kept().map(r=>r.code.replace(/-\d+$/,'')))].sort((a,b)=>cmpCode(a+'-0',b+'-0')).map(k=>({letter:k[0],code:k,label:labelFor(k+'-0').text}));
   const cp=Math.max(1,Math.min(10,+S.sign.copies||1));
   SIGNS=base.flatMap(s=>Array.from({length:cp},(_,i)=>({...s,copy:i+1})));
 }
@@ -435,12 +439,12 @@ function signHTML(s,outline){
   const hf=headH*.5,mainH=H-2*pad-headH-subH;
   const lw=LOGO&&headH?Math.min(headH*.9*LOGO.ratio,inner*.25):0;
   const hd=headH?`<div class="sh" style="height:${headH.toFixed(2)}mm">${lw?`<div class="lg" style="width:${lw.toFixed(2)}mm;height:${(headH*.9).toFixed(2)}mm"></div>`:''}<div class="fitw" style="font-size:${fit(head,500,hf,inner-lw-4,1).toFixed(2)}mm;max-width:${(inner-lw-4).toFixed(2)}mm">${esc(head)}</div></div>`:'';
-  const cf=+P.codePt>0?+P.codePt*PT:Math.min(mainH*.5,fit(s.letter,900,mainH*.5,inner,1));
+  const cf=fit(s.code,900,+P.codePt>0?+P.codePt*PT:mainH*.5,inner,1);
   const codeH=Math.min(mainH*.8,cf*1.05),nameH=mainH-codeH;
   const start=+P.namePt>0?+P.namePt*PT:Math.min(nameH*.6,inner/Math.max(2,Math.min([...lb].length,8))*0.98);
   const sub=subH?`<div style="height:${subH.toFixed(2)}mm;flex:none"></div>`:'';
   const style=white?`background:#fff;border:${Math.max(2,Math.min(W,H)*.03).toFixed(2)}mm solid ${esc(col)}`:`background:${esc(col)}`;
-  return `<div class="card sign" style="width:${W}mm;height:${H}mm;padding:${pad}mm;${style}${outline&&white?'':outline?OUT:''}">${hd}<div class="sc3 fitw" style="height:${codeH.toFixed(2)}mm;line-height:${codeH.toFixed(2)}mm;font-size:${cf.toFixed(2)}mm">${esc(s.letter)}</div><div class="fitbox" style="height:${nameH.toFixed(2)}mm"><div style="font-size:${start.toFixed(2)}mm">${esc(lb)}</div></div>${sub}</div>`;
+  return `<div class="card sign" style="width:${W}mm;height:${H}mm;padding:${pad}mm;${style}${outline&&white?'':outline?OUT:''}">${hd}<div class="sc3 fitw" style="height:${codeH.toFixed(2)}mm;line-height:${codeH.toFixed(2)}mm;font-size:${cf.toFixed(2)}mm">${esc(s.code)}</div><div class="fitbox" style="height:${nameH.toFixed(2)}mm"><div style="font-size:${start.toFixed(2)}mm">${esc(lb)}</div></div>${sub}</div>`;
 }
 /* ---------- module adapters ---------- */
 function mod(m=MOD){
@@ -481,7 +485,7 @@ const fitHint=(M)=>{const [a,b]=paperDims(M.P),m=+M.P.margin;return `${M.title} 
 /* ---------- render ---------- */
 function filtered(){
   const q=$('#q').value.trim(),fa=$('#fa').value,fn=$('#fn').value;
-  if(MOD==='sign')return SIGNS.filter(s=>(!q||(s.letter+s.label).includes(q))&&(!fa||s.letter===fa));
+  if(MOD==='sign')return SIGNS.filter(s=>(!q||(s.code+s.label).includes(q))&&(!fa||s.letter===fa));
   if(MOD==='seat')return SEATS.filter(c=>(!q||(c.name+c.unit+c.seat).includes(q))&&(!fa||c.seat[0]===fa));
   return CARDS.filter(c=>(!q||(c.name+c.unit+c.codes.join(' ')).includes(q))&&(!fa||c.codes.some(x=>x[0]===fa))&&(!fn||c.codes.length==fn));
 }
@@ -493,7 +497,7 @@ function render(){
   $$('.mod').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mod===MOD));
   $('#zoom').value=ZOOM[MOD];
   const st=$('#stats');
-  if(!DATA&&MOD!=='sign'){st.innerHTML='';$('#proofs').innerHTML=`<div class="empty"><b>還沒有資料</b>在右上角輸入查看密碼讀取試算表裡的總表，或拖入總表 .xlsx。工具依「席位」合併同一人的所有獎項。</div>`;$('#morewrap').innerHTML='';$('#dl').disabled=$('#dl2').disabled=true;$('#warnbox').hidden=true;return}
+  if(!DATA&&!(MOD==='sign'&&S.sign.per==='award')){showSrc();st.innerHTML='';$('#proofs').innerHTML=`<div class="empty"><b>還沒有資料</b>在右上角輸入查看密碼讀取試算表裡的總表，或拖入總表 .xlsx。${MOD==='sign'?'讀取後會依梯次（A-1、A-2…）每梯做一張舉牌。':'工具依「席位」合併同一人的所有獎項。'}</div>`;$('#morewrap').innerHTML='';$('#dl').disabled=$('#dl2').disabled=true;$('#warnbox').hidden=true;return}
   showSrc();
   const pk=M.P.mode==='self'?pack(M.list,M):null;
   const printStat=M.P.mode==='self'?(pk?`${M.P.paper}・共 ${pk.pages.length} 張紙`:`${M.P.paper} 放不下`):`每頁 1 張・共 ${M.list.length} 頁`;
@@ -506,8 +510,8 @@ function render(){
   }else if(MOD==='seat'){
     tiles=[[SEATS.length+' 張','席位貼（一個席位一張）'],[`${S.seat.w} × ${S.seat.h} mm`,'席位貼尺寸'],[printStat,'列印'],[skipped+' 筆','已略過（'+S.skip+'）']];
   }else{
-    const n=new Set(SIGNS.map(s=>s.letter+s.label)).size;
-    tiles=[[SIGNS.length+' 張',`舉牌（${n} 種 × ${Math.max(1,+S.sign.copies||1)} 份）`],[`${S.sign.w} × ${S.sign.h} mm`,'舉牌尺寸'],[printStat,'列印'],['獎項顯示名稱','資料來源（後台）']];
+    const n=new Set(SIGNS.map(s=>s.code+s.label)).size;
+    tiles=[[SIGNS.length+' 張',`舉牌（${n} ${S.sign.per==='award'?'種':'梯'} × ${Math.max(1,+S.sign.copies||1)} 份）`],[`${S.sign.w} × ${S.sign.h} mm`,'舉牌尺寸'],[printStat,'列印'],S.sign.per==='award'?['獎項顯示名稱','資料來源（後台）']:['每一梯次一張','資料來源（總表）']];
   }
   st.innerHTML=tiles.map(([b,s])=>`<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   const fa=$('#fa'),cur=fa.value,ls=MOD==='sign'?[...new Set(SIGNS.map(s=>s.letter))]:[...new Set(CARDS.flatMap(c=>c.codes.map(x=>x[0])))].sort();
@@ -548,7 +552,7 @@ function renderSettings(){
   if(!$('#colors').contains(document.activeElement))$('#colors').innerHTML=ls.map(l=>`<label class="swi"><input type="color" data-l="${l}" value="${esc(S.colors[l]||'#e5e5e5')}"><b>${l}</b><span>${esc(letterName(l))}</span></label>`).join('');
   renderChips(ls);
   ['seat','sign'].forEach(m=>{
-    if(!CARDS.length&&m!=='sign'){$('#li-'+m).textContent='';return}
+    if(!mod(m).list.length){$('#li-'+m).textContent='';return}
     const M=mod(m),pk=M.P.mode==='self'?pack(M.list,M):null;
     $('#li-'+m).textContent=M.P.mode==='self'?(pk?`紙張 ${pk.pw}×${pk.ph} mm（${pk.pw<pk.ph?'直向':'橫向'}），每排 ${pk.cols} 張，共 ${M.list.length} 張、${pk.pages.length} 張紙。`:fitHint(M)+'。'):`每頁一張，另加 ${M.P.bleed} mm 出血與裁切標記，共 ${M.list.length} 頁。`;
   });
@@ -572,7 +576,7 @@ function renderRules(){
 }
 const FIELDS=['header','sizeMode','fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','skip','sort','pad'];
 const NUM=new Set(['fixedH','width','unifyN','codeMinPt','labelPt','headerPt','unitPt','namePt','pad']);
-const TXT=new Set(['mode','paper','orient','sort','group','bg']);
+const TXT=new Set(['mode','paper','orient','sort','group','per','bg']);
 function fillForm(){FIELDS.forEach(f=>{$('#s-'+f).value=S[f]});$$('[data-m]').forEach(e=>{e.value=PM(e.dataset.m)[e.dataset.f]});renderRules();setLogoStyle()}
 FIELDS.forEach(f=>$('#s-'+f).addEventListener('input',e=>{let v=e.target.value;if(NUM.has(f))v=+v||0;if(f==='codeMinPt')v=Math.max(v,24);S[f]=v;dirty();render()}));
 $('#p-set').addEventListener('input',e=>{const d=e.target.dataset;if(!d.m||!d.f)return;const v=e.target.value;PM(d.m)[d.f]=TXT.has(d.f)?v:(+v||0);dirty();render()});
